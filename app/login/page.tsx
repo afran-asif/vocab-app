@@ -77,6 +77,20 @@ export default function LoginPage() {
           </button>
         </form>
 
+        <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-neutral-500">
+          <span className="h-px flex-1 bg-gray-200 dark:bg-neutral-800" />
+          অথবা
+          <span className="h-px flex-1 bg-gray-200 dark:bg-neutral-800" />
+        </div>
+
+        <button
+          type="button"
+          onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
+          className="flex items-center justify-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-900 transition hover:bg-gray-50 dark:border-neutral-700 dark:text-neutral-100 dark:hover:bg-neutral-900"
+        >
+          Google দিয়ে চালিয়ে যাও
+        </button>
+
         <p className="text-sm text-gray-600 dark:text-neutral-400">
           Account নেই?{" "}
           <Link href="/register" className="font-medium text-black underline dark:text-white">
