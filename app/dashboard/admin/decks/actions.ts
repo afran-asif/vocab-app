@@ -147,15 +147,20 @@ export async function bulkAddDeckWords(
     });
   }
 
+  // Update in small chunks (20 at a time) to avoid exhausting DB connection pools
   if (toUpdate.length > 0) {
-    await Promise.all(
-      toUpdate.map((u) =>
-        prisma.deckWord.update({
-          where: { id: u.id },
-          data: u.data,
-        }),
-      ),
-    );
+    const CHUNK_SIZE = 20;
+    for (let i = 0; i < toUpdate.length; i += CHUNK_SIZE) {
+      const chunk = toUpdate.slice(i, i + CHUNK_SIZE);
+      await Promise.all(
+        chunk.map((u) =>
+          prisma.deckWord.update({
+            where: { id: u.id },
+            data: u.data,
+          }),
+        ),
+      );
+    }
   }
 
   revalidatePath(`/dashboard/admin/decks/${deckSlug}`);

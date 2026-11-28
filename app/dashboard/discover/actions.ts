@@ -12,7 +12,10 @@ export async function generateDeckWordDetails(deckWordId: string) {
   const session = await auth();
   if (!session?.user) redirect("/login");
 
-  const deckWord = await prisma.deckWord.findUnique({ where: { id: deckWordId } });
+  const deckWord = await prisma.deckWord.findUnique({
+    where: { id: deckWordId },
+    include: { deck: { select: { slug: true } } },
+  });
   if (!deckWord) return null;
 
   // Already has details
@@ -32,8 +35,10 @@ export async function generateDeckWordDetails(deckWordId: string) {
     },
   });
 
-  // Revalidate so the server page also reflects new data
-  revalidatePath(`/dashboard/discover/${deckWord.deckId}`);
+  // Revalidate with slug so the server page also reflects new data
+  if (deckWord.deck?.slug) {
+    revalidatePath(`/dashboard/discover/${deckWord.deck.slug}`);
+  }
 
   return updated;
 }
@@ -65,7 +70,10 @@ export async function addDeckWords(deckSlug: string, deckWordId?: string) {
 
   if (toAdd.length === 0) return { added: 0 };
 
-  // For words without details, generate now one at a time to avoid hammering the AI
+  // Fast & safe word resolution:
+  // - If adding a single word: generate on-demand if details are missing.
+  // - If bulk adding: save immediately without blocking on dozens of AI calls to avoid timeout crashes.
+  const isSingle = Boolean(deckWordId);
   const resolved: Array<{
     term: string;
     meaning: string;
@@ -88,33 +96,45 @@ export async function addDeckWords(deckSlug: string, deckWordId?: string) {
       continue;
     }
 
-    // Generate on-demand
-    const lookup = await lookupWord(word.term);
-    const meaning = lookup?.meaning ?? "";
-    const meaningBn = lookup?.meaningBn ?? null;
+    if (isSingle) {
+      // Generate on-demand for single word
+      const lookup = await lookupWord(word.term);
+      const meaning = lookup?.meaning ?? "";
+      const meaningBn = lookup?.meaningBn ?? null;
 
-    // Persist back to DeckWord so future users get it for free
-    if (lookup) {
-      await prisma.deckWord.update({
-        where: { id: word.id },
-        data: {
-          meaning,
-          meaningBn: meaningBn ?? "",
-          example: lookup.example || null,
-          partOfSpeech: lookup.partOfSpeech || null,
-          pronunciation: lookup.pronunciation || null,
-        },
+      // Persist back to DeckWord so future users get it for free
+      if (lookup) {
+        await prisma.deckWord.update({
+          where: { id: word.id },
+          data: {
+            meaning,
+            meaningBn: meaningBn ?? "",
+            example: lookup.example || null,
+            partOfSpeech: lookup.partOfSpeech || null,
+            pronunciation: lookup.pronunciation || null,
+          },
+        });
+      }
+
+      resolved.push({
+        term: word.term,
+        meaning: meaning || word.meaning || "",
+        meaningBn: meaningBn ?? word.meaningBn ?? null,
+        example: lookup?.example ?? word.example ?? null,
+        partOfSpeech: lookup?.partOfSpeech ?? word.partOfSpeech ?? null,
+        pronunciation: lookup?.pronunciation ?? word.pronunciation ?? null,
+      });
+    } else {
+      // Bulk add: save immediately with whatever details exist
+      resolved.push({
+        term: word.term,
+        meaning: word.meaning || "",
+        meaningBn: word.meaningBn || null,
+        example: word.example ?? null,
+        partOfSpeech: word.partOfSpeech ?? null,
+        pronunciation: word.pronunciation ?? null,
       });
     }
-
-    resolved.push({
-      term: word.term,
-      meaning,
-      meaningBn,
-      example: lookup?.example ?? word.example ?? null,
-      partOfSpeech: lookup?.partOfSpeech ?? word.partOfSpeech ?? null,
-      pronunciation: lookup?.pronunciation ?? word.pronunciation ?? null,
-    });
   }
 
   const result = await prisma.word.createMany({
