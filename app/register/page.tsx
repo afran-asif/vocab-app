@@ -3,13 +3,23 @@
 import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ThemeToggle from "@/components/ThemeToggle";
 
 export default function RegisterPage() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  useEffect(() => {
+    function reset() {
+      setGoogleLoading(false);
+    }
+
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,6 +50,15 @@ export default function RegisterPage() {
     await signIn("credentials", { email, password, redirect: false });
     router.push("/dashboard");
     router.refresh();
+  }
+
+  async function handleGoogleLogin() {
+    setGoogleLoading(true);
+    try {
+      await signIn("google", { callbackUrl: "/dashboard" });
+    } catch {
+      setGoogleLoading(false);
+    }
   }
 
   return (
@@ -90,6 +109,28 @@ export default function RegisterPage() {
             {loading ? "Creating account..." : "Register"}
           </button>
         </form>
+
+        <div className="flex items-center gap-3 text-xs text-gray-500 dark:text-neutral-500">
+          <span className="h-px flex-1 bg-gray-200 dark:bg-neutral-800" />
+          অথবা
+          <span className="h-px flex-1 bg-gray-200 dark:bg-neutral-800" />
+        </div>
+
+        <button
+          type="button"
+          onClick={handleGoogleLogin}
+          disabled={googleLoading}
+          className="flex items-center justify-center gap-2 rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-medium text-gray-900 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-neutral-700 dark:text-neutral-100 dark:hover:bg-neutral-900"
+        >
+          {googleLoading ? (
+            <>
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-gray-300 border-t-black dark:border-neutral-600 dark:border-t-white" />
+              Google-এ নিয়ে যাচ্ছি...
+            </>
+          ) : (
+            "Google দিয়ে শুরু করো"
+          )}
+        </button>
 
         <p className="text-sm text-gray-600 dark:text-neutral-400">
           Account আছে?{" "}
