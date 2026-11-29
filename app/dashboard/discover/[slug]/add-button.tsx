@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { addDeckWords, generateDeckWordDetails } from "../actions";
 import SpeakButton from "@/components/SpeakButton";
 
@@ -18,10 +18,12 @@ type DeckWordData = {
 export function WordCard({
   word,
   deckSlug,
+  kind,
   alreadyAdded,
 }: {
   word: DeckWordData;
   deckSlug: string;
+  kind: "WORDS" | "SENTENCES";
   alreadyAdded: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -31,13 +33,21 @@ export function WordCard({
   const [added, setAdded] = useState(alreadyAdded);
   const [error, setError] = useState("");
 
-  const hasDetails = Boolean(details.meaning && details.meaningBn);
+  const isSentences = kind === "SENTENCES";
+  const hasDetails = isSentences
+    ? Boolean(details.meaningBn || details.meaning)
+    : Boolean(details.meaning && details.meaningBn);
+
+  // Keep the card in sync when a bulk "add all" updates the server page.
+  useEffect(() => {
+    if (alreadyAdded) setAdded(true);
+  }, [alreadyAdded]);
 
   function handleToggle() {
     const next = !open;
     setOpen(next);
-    // Trigger generation if opening and no details yet
-    if (next && !hasDetails && !generating) {
+    // Trigger generation if opening and no details yet (word decks only)
+    if (next && !hasDetails && !generating && !isSentences) {
       startGenerate(async () => {
         try {
           const updated = await generateDeckWordDetails(word.id);
@@ -73,12 +83,12 @@ export function WordCard({
             <span className="text-base font-bold text-gray-900 dark:text-white">
               {details.term}
             </span>
-            {details.pronunciation && (
+            {!isSentences && details.pronunciation && (
               <span className="text-xs text-gray-500 dark:text-neutral-400">
                 /{details.pronunciation}/
               </span>
             )}
-            {details.partOfSpeech && (
+            {!isSentences && details.partOfSpeech && (
               <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] font-medium text-gray-600 dark:bg-neutral-800 dark:text-neutral-300">
                 {details.partOfSpeech}
               </span>
@@ -133,13 +143,13 @@ export function WordCard({
                   {details.meaning}
                 </p>
               )}
-              {details.example && (
+              {!isSentences && details.example && (
                 <p className="text-gray-500 dark:text-neutral-500">
                   <span className="font-semibold not-italic text-gray-500 dark:text-neutral-400">বাক্য: </span>
                   <span className="italic">&ldquo;{details.example}&rdquo;</span>
                 </p>
               )}
-              {details.pronunciation && (
+              {!isSentences && details.pronunciation && (
                 <p className="text-gray-400 dark:text-neutral-500">
                   <span className="font-semibold text-gray-500 dark:text-neutral-400">উচ্চারণ: </span>
                   {details.pronunciation}

@@ -29,6 +29,14 @@ export default function CreateDeckForm() {
         placeholder="Level (optional, যেমন: Beginner)"
         className="rounded border px-3 py-2"
       />
+      <select
+        name="kind"
+        defaultValue="WORDS"
+        className="rounded border px-3 py-2"
+      >
+        <option value="WORDS">শব্দের প্যাক (Words)</option>
+        <option value="SENTENCES">বাক্যের প্যাক (Sentences)</option>
+      </select>
       {state.error && <p className="text-sm text-red-600">{state.error}</p>}
       <button
         type="submit"

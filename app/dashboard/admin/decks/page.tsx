@@ -27,7 +27,9 @@ export default async function AdminDecksPage() {
               className="flex items-center justify-between px-4 py-3 hover:bg-gray-50 dark:hover:bg-neutral-900"
             >
               <span className="font-medium">{deck.title}</span>
-              <span className="text-sm text-gray-500">{deck._count.words} টা শব্দ</span>
+              <span className="text-sm text-gray-500">
+                {deck._count.words} টা {deck.kind === "SENTENCES" ? "বাক্য" : "শব্দ"}
+              </span>
             </Link>
           </li>
         ))}

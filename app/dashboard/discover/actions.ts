@@ -14,9 +14,12 @@ export async function generateDeckWordDetails(deckWordId: string) {
 
   const deckWord = await prisma.deckWord.findUnique({
     where: { id: deckWordId },
-    include: { deck: { select: { slug: true } } },
+    include: { deck: { select: { slug: true, kind: true } } },
   });
   if (!deckWord) return null;
+
+  // Sentence decks are entered manually — never run dictionary/AI lookup on them.
+  if (deckWord.deck?.kind === "SENTENCES") return deckWord;
 
   // Already has details
   if (deckWord.meaning && deckWord.meaningBn) return deckWord;
@@ -56,6 +59,8 @@ export async function addDeckWords(deckSlug: string, deckWordId?: string) {
   });
   if (!deck) return { added: 0 };
 
+  const isSentenceDeck = deck.kind === "SENTENCES";
+
   const candidates = deckWordId
     ? deck.words.filter((word) => word.id === deckWordId)
     : deck.words;
@@ -84,6 +89,21 @@ export async function addDeckWords(deckSlug: string, deckWordId?: string) {
   }> = [];
 
   for (const word of toAdd) {
+    // Sentence decks: the sentence is the term, the Bangla meaning is entered
+    // manually in meaningBn. Put Bangla into `meaning` (and leave meaningBn null)
+    // so review shows it exactly once. No dictionary/AI lookup, no example/POS.
+    if (isSentenceDeck) {
+      resolved.push({
+        term: word.term,
+        meaning: word.meaningBn || word.meaning || word.term,
+        meaningBn: null,
+        example: null,
+        partOfSpeech: null,
+        pronunciation: null,
+      });
+      continue;
+    }
+
     if (word.meaning && word.meaningBn) {
       resolved.push({
         term: word.term,

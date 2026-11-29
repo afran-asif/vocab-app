@@ -19,6 +19,11 @@ enum ReviewRating {
   EASY
 }
 
+enum DeckKind {
+  WORDS
+  SENTENCES
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -89,6 +94,7 @@ model Deck {
   title       String
   description String
   level       String?
+  kind        DeckKind @default(WORDS)
   createdAt   DateTime @default(now())
 
   words DeckWord[]

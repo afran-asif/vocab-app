@@ -101,7 +101,7 @@ export default function ReviewSession({ words }: { words: Card[] }) {
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between text-sm text-gray-600 dark:text-neutral-400">
         <span className="font-semibold text-gray-800 dark:text-neutral-200">
-          শব্দ {index + 1} / {queue.length}
+          কার্ড {index + 1} / {queue.length}
         </span>
         <Link
           href="/dashboard"

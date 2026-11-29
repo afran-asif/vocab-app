@@ -38,7 +38,7 @@ export default async function WordsPage({
       {/* Header row: title and add button */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-2xl">
-          আমার শব্দ ({words.length})
+          আমার শব্দ ও বাক্য ({words.length})
         </h1>
         <Link
           href="/dashboard/words/new"

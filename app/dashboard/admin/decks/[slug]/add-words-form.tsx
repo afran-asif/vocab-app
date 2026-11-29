@@ -30,7 +30,7 @@ function getField(obj: Record<string, unknown>, keys: string[]): string {
   return "";
 }
 
-function parseJsonToWords(rawContent: string): ParsedItem[] {
+function parseJsonToWords(rawContent: string, isSentences = false): ParsedItem[] {
   let parsed: unknown;
   try {
     parsed = JSON.parse(rawContent);
@@ -41,14 +41,12 @@ function parseJsonToWords(rawContent: string): ParsedItem[] {
   const list: ParsedItem[] = [];
 
   function handleObject(obj: Record<string, unknown>) {
-    const term = getField(obj, [
-      "term",
-      "word",
-      "name",
-      "vocabulary",
-      "vocab",
-    ]).toLowerCase();
-    if (!term) return;
+    const termKeys = isSentences
+      ? ["term", "sentence", "text", "word", "name", "vocabulary", "vocab"]
+      : ["term", "word", "name", "vocabulary", "vocab"];
+    const rawTerm = getField(obj, termKeys);
+    if (!rawTerm) return;
+    const term = isSentences ? rawTerm : rawTerm.toLowerCase();
 
     const meaningBn = getField(obj, [
       "meaningBn",
@@ -66,18 +64,18 @@ function parseJsonToWords(rawContent: string): ParsedItem[] {
       "en",
       "english",
     ]);
-    const partOfSpeech = getField(obj, [
-      "partOfSpeech",
-      "part_of_speech",
-      "pos",
-      "type",
-    ]).toLowerCase();
-    const example = getField(obj, [
-      "example",
-      "sentence",
-      "exampleSentence",
-      "example_sentence",
-    ]);
+    const partOfSpeech = isSentences
+      ? ""
+      : getField(obj, [
+          "partOfSpeech",
+          "part_of_speech",
+          "pos",
+          "type",
+        ]).toLowerCase();
+    const exampleKeys = isSentences
+      ? ["example", "exampleSentence", "example_sentence"]
+      : ["example", "sentence", "exampleSentence", "example_sentence"];
+    const example = getField(obj, exampleKeys);
     const pronunciation = getField(obj, [
       "pronunciation",
       "phonetic",
@@ -98,7 +96,7 @@ function parseJsonToWords(rawContent: string): ParsedItem[] {
   function handleItem(item: unknown) {
     if (!item) return;
     if (typeof item === "string") {
-      const term = item.trim().toLowerCase();
+      const term = isSentences ? item.trim() : item.trim().toLowerCase();
       if (term) list.push({ term });
       return;
     }
@@ -120,6 +118,7 @@ function parseJsonToWords(rawContent: string): ParsedItem[] {
         "terms",
         "deckwords",
         "deck_words",
+        "sentences",
       ].includes(k.toLowerCase()) && Array.isArray(obj[k]),
     );
 
@@ -128,30 +127,37 @@ function parseJsonToWords(rawContent: string): ParsedItem[] {
     } else {
       // Key-value dictionary
       for (const [key, val] of Object.entries(obj)) {
+        const term = isSentences ? key.trim() : key.toLowerCase();
         if (typeof val === "string") {
-          list.push({ term: key.toLowerCase(), meaningBn: val.trim() });
+          list.push({ term, meaningBn: val.trim() });
         } else if (typeof val === "object" && val !== null) {
           handleObject({ term: key, ...(val as object) });
         } else {
-          list.push({ term: key.toLowerCase() });
+          list.push({ term });
         }
       }
     }
   }
 
-  // Deduplicate and filter valid English words
+  // Deduplicate and validate
   const map = new Map<string, ParsedItem>();
   for (const item of list) {
-    const t = item.term.trim().toLowerCase();
-    if (/^[a-z][a-z' -]{0,39}$/.test(t) && !map.has(t)) {
-      map.set(t, { ...item, term: t });
+    const raw = item.term.trim();
+    if (!raw) continue;
+    const key = raw.toLowerCase();
+    if (map.has(key)) continue;
+
+    if (isSentences) {
+      if (raw.length <= 500) map.set(key, { ...item, term: raw });
+    } else if (/^[a-z][a-z' -]{0,39}$/.test(key)) {
+      map.set(key, { ...item, term: key });
     }
   }
 
   return Array.from(map.values());
 }
 
-function parseCsvToWords(content: string): ParsedItem[] {
+function parseCsvToWords(content: string, isSentences = false): ParsedItem[] {
   const lines = content
     .split(/\r?\n/)
     .map((l) => l.trim())
@@ -165,11 +171,28 @@ function parseCsvToWords(content: string): ParsedItem[] {
   const hasHeader =
     firstRow.includes("term") ||
     firstRow.includes("word") ||
-    firstRow.includes("meaning");
+    firstRow.includes("meaning") ||
+    firstRow.includes("sentence");
   const startIndex = hasHeader ? 1 : 0;
 
   for (let i = startIndex; i < lines.length; i++) {
-    const parts = lines[i].split(",").map((p) => p.trim());
+    const line = lines[i];
+
+    if (isSentences) {
+      // Sentences contain commas, so only split on TAB or " | ".
+      const parts = line
+        .split(/\t|\s\|\s/)
+        .map((p) => p.trim().replace(/^["']|["']$/g, ""));
+      const term = parts[0];
+      if (term) {
+        const item: ParsedItem = { term };
+        if (parts[1]) item.meaningBn = parts[1];
+        results.push(item);
+      }
+      continue;
+    }
+
+    const parts = line.split(",").map((p) => p.trim());
     if (parts.length > 0) {
       const term = parts[0].toLowerCase().replace(/^["']|["']$/g, "");
       if (/^[a-z][a-z' -]{0,39}$/.test(term)) {
@@ -185,12 +208,25 @@ function parseCsvToWords(content: string): ParsedItem[] {
   // Deduplicate
   const map = new Map<string, ParsedItem>();
   for (const r of results) {
-    if (!map.has(r.term)) map.set(r.term, r);
+    const key = r.term.toLowerCase();
+    if (!map.has(key)) map.set(key, r);
   }
   return Array.from(map.values());
 }
 
-function parseRawTextToWords(text: string): ParsedItem[] {
+function parseRawTextToWords(text: string, isSentences = false): ParsedItem[] {
+  if (isSentences) {
+    // One sentence per line. Commas/semicolons are part of the sentence.
+    const map = new Map<string, ParsedItem>();
+    for (const line of text.split(/\r?\n/)) {
+      const raw = line.trim();
+      if (!raw || raw.length > 500) continue;
+      const key = raw.toLowerCase();
+      if (!map.has(key)) map.set(key, { term: raw });
+    }
+    return Array.from(map.values());
+  }
+
   return Array.from(
     new Set(
       text
@@ -201,7 +237,15 @@ function parseRawTextToWords(text: string): ParsedItem[] {
   ).map((term) => ({ term }));
 }
 
-export default function AddWordsForm({ deckSlug }: { deckSlug: string }) {
+export default function AddWordsForm({
+  deckSlug,
+  kind = "WORDS",
+}: {
+  deckSlug: string;
+  kind?: "WORDS" | "SENTENCES";
+}) {
+  const isSentences = kind === "SENTENCES";
+  const unit = isSentences ? "বাক্য" : "শব্দ";
   const [activeTab, setActiveTab] = useState<"file" | "text">("file");
   const [text, setText] = useState("");
   const [running, setRunning] = useState(false);
@@ -234,22 +278,28 @@ export default function AddWordsForm({ deckSlug }: { deckSlug: string }) {
       const lowerName = file.name.toLowerCase();
 
       if (lowerName.endsWith(".json")) {
-        parsed = parseJsonToWords(content);
+        parsed = parseJsonToWords(content, isSentences);
         if (parsed.length === 0) {
           setFileError(
-            "JSON ফাইল থেকে কোনো ইংরেজি শব্দ খুঁজে পাওয়া যায়নি। নিশ্চিত করুন ফাইলটিতে array বা term/word ফিল্ড রয়েছে।",
+            isSentences
+              ? "JSON ফাইল থেকে কোনো বাক্য খুঁজে পাওয়া যায়নি। array বা term/sentence ফিল্ড আছে কিনা দেখুন।"
+              : "JSON ফাইল থেকে কোনো ইংরেজি শব্দ খুঁজে পাওয়া যায়নি। নিশ্চিত করুন ফাইলটিতে array বা term/word ফিল্ড রয়েছে।",
           );
         }
       } else if (lowerName.endsWith(".csv")) {
-        parsed = parseCsvToWords(content);
+        parsed = parseCsvToWords(content, isSentences);
         if (parsed.length === 0) {
-          setFileError("CSV ফাইল থেকে কোনো বৈধ শব্দ পড়া যায়নি।");
+          setFileError(
+            isSentences
+              ? "CSV ফাইল থেকে কোনো বাক্য পড়া যায়নি। প্রতি লাইনে একটি বাক্য দিন।"
+              : "CSV ফাইল থেকে কোনো বৈধ শব্দ পড়া যায়নি।",
+          );
         }
       } else {
         // .txt or generic
-        parsed = parseRawTextToWords(content);
+        parsed = parseRawTextToWords(content, isSentences);
         if (parsed.length === 0) {
-          setFileError("ফাইলটিতে কোনো বৈধ শব্দ পাওয়া যায়নি।");
+          setFileError(`ফাইলটিতে কোনো বৈধ ${unit} পাওয়া যায়নি।`);
         }
       }
 
@@ -300,7 +350,7 @@ export default function AddWordsForm({ deckSlug }: { deckSlug: string }) {
   }
 
   async function handleRunText() {
-    const words = parseRawTextToWords(text);
+    const words = parseRawTextToWords(text, isSentences);
     if (words.length === 0) return;
 
     setRunning(true);
@@ -316,14 +366,14 @@ export default function AddWordsForm({ deckSlug }: { deckSlug: string }) {
     }
   }
 
-  const textTerms = parseRawTextToWords(text);
+  const textTerms = parseRawTextToWords(text, isSentences);
   const wordsWithMeaning = fileWords.filter((w) => w.meaningBn || w.meaning);
 
   return (
     <div className="flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-xs dark:border-neutral-800 dark:bg-neutral-900">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3 dark:border-neutral-800">
         <h2 className="font-semibold text-gray-900 dark:text-white">
-          শব্দ যোগ করো
+          {unit} যোগ করো
         </h2>
         <div className="flex rounded-lg bg-gray-100 p-0.5 text-xs font-medium dark:bg-neutral-800">
           <button
@@ -367,7 +417,9 @@ export default function AddWordsForm({ deckSlug }: { deckSlug: string }) {
                 JSON, CSV বা TXT ফাইল নির্বাচন করো
               </p>
               <p className="text-xs text-gray-500 dark:text-neutral-400">
-                JSON-এ বাংলা অর্থ থাকলে সেটিও সরাসরি সেভ হবে
+                {isSentences
+                  ? "প্রতি লাইনে একটি বাক্য, তারপর TAB বা | দিয়ে বাংলা অর্থ (ঐচ্ছিক)"
+                  : "JSON-এ বাংলা অর্থ থাকলে সেটিও সরাসরি সেভ হবে"}
               </p>
               <button
                 type="button"
@@ -395,7 +447,7 @@ export default function AddWordsForm({ deckSlug }: { deckSlug: string }) {
                   </span>
                   <div className="mt-0.5 flex flex-wrap gap-2 text-xs text-gray-500 dark:text-neutral-400">
                     <span className="rounded bg-green-100 px-2 py-0.5 font-medium text-green-800 dark:bg-green-950/50 dark:text-green-300">
-                      ✓ {fileWords.length}টি শব্দ পাওয়া গেছে
+                      ✓ {fileWords.length}টি {unit} পাওয়া গেছে
                     </span>
                     {wordsWithMeaning.length > 0 && (
                       <span className="rounded bg-blue-100 px-2 py-0.5 font-medium text-blue-800 dark:bg-blue-950/50 dark:text-blue-300">
@@ -422,9 +474,11 @@ export default function AddWordsForm({ deckSlug }: { deckSlug: string }) {
                   <thead>
                     <tr className="border-b text-gray-500 dark:border-neutral-800">
                       <th className="pb-1 font-medium">#</th>
-                      <th className="pb-1 font-medium">Word</th>
+                      <th className="pb-1 font-medium">
+                        {isSentences ? "Sentence" : "Word"}
+                      </th>
                       <th className="pb-1 font-medium">বাংলা অর্থ</th>
-                      <th className="pb-1 font-medium">POS</th>
+                      {!isSentences && <th className="pb-1 font-medium">POS</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y dark:divide-neutral-800">
@@ -435,20 +489,22 @@ export default function AddWordsForm({ deckSlug }: { deckSlug: string }) {
                         <td className="py-1 text-gray-600 dark:text-neutral-300">
                           {w.meaningBn || (
                             <span className="italic text-gray-400">
-                              (on-demand)
+                              {isSentences ? "-" : "(on-demand)"}
                             </span>
                           )}
                         </td>
-                        <td className="py-1 text-gray-400">
-                          {w.partOfSpeech || "-"}
-                        </td>
+                        {!isSentences && (
+                          <td className="py-1 text-gray-400">
+                            {w.partOfSpeech || "-"}
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>
                 </table>
                 {fileWords.length > 15 && (
                   <p className="pt-2 text-center text-xs text-gray-400">
-                    ... আরও {fileWords.length - 15}টি শব্দ রয়েছে
+                    ... আরও {fileWords.length - 15}টি {unit} রয়েছে
                   </p>
                 )}
               </div>
@@ -461,7 +517,7 @@ export default function AddWordsForm({ deckSlug }: { deckSlug: string }) {
               >
                 {running
                   ? "সেভ হচ্ছে..."
-                  : `সবগুলো শব্দ (${fileWords.length}টি) ডেকে যোগ করো`}
+                  : `সবগুলো ${unit} (${fileWords.length}টি) ডেকে যোগ করো`}
               </button>
             </div>
           )}
@@ -469,19 +525,25 @@ export default function AddWordsForm({ deckSlug }: { deckSlug: string }) {
       ) : (
         <div className="flex flex-col gap-3">
           <p className="text-xs text-gray-600 dark:text-neutral-400">
-            প্রতি লাইনে একটি করে শব্দ লিখুন অথবা কমা দিয়ে লিখুন।
+            {isSentences
+              ? "প্রতি লাইনে একটি করে বাক্য লিখুন। বাক্যের ভেতরে কমা থাকতে পারে।"
+              : "প্রতি লাইনে একটি করে শব্দ লিখুন অথবা কমা দিয়ে লিখুন।"}
           </p>
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={7}
             disabled={running}
-            placeholder={"airport\nluggage\npassport\n\nঅথবা: airport, luggage, passport"}
+            placeholder={
+              isSentences
+                ? "How are you doing?\nI'm on my way.\nCould you please help me?"
+                : "airport\nluggage\npassport\n\nঅথবা: airport, luggage, passport"
+            }
             className="rounded-lg border border-gray-300 p-3 font-mono text-sm dark:border-neutral-700 dark:bg-neutral-900"
           />
           {text.trim() && (
             <p className="text-xs text-gray-500 dark:text-neutral-400">
-              {textTerms.length}টি অনন্য শব্দ পাওয়া গেছে
+              {textTerms.length}টি অনন্য {unit} পাওয়া গেছে
             </p>
           )}
           <button
@@ -492,7 +554,7 @@ export default function AddWordsForm({ deckSlug }: { deckSlug: string }) {
           >
             {running
               ? "যোগ হচ্ছে..."
-              : `Add ${textTerms.length > 0 ? textTerms.length + "টি" : ""} শব্দ`}
+              : `Add ${textTerms.length > 0 ? textTerms.length + "টি" : ""} ${unit}`}
           </button>
         </div>
       )}
@@ -505,12 +567,17 @@ export default function AddWordsForm({ deckSlug }: { deckSlug: string }) {
               : "bg-green-50 text-green-800 dark:bg-green-950/40 dark:text-green-300"
           }`}
         >
-          {result.added > 0 && <p>✓ {result.added}টি নতুন শব্দ সফলভাবে যোগ হয়েছে</p>}
+          {result.added > 0 && (
+            <p>✓ {result.added}টি নতুন {unit} সফলভাবে যোগ হয়েছে</p>
+          )}
           {result.updated > 0 && (
-            <p>✓ {result.updated}টি শব্দের তথ্য (অর্থ/উদাহরণ) আপডেট করা হয়েছে</p>
+            <p>
+              ✓ {result.updated}টি {unit}ের তথ্য{" "}
+              {isSentences ? "(বাংলা অর্থ)" : "(অর্থ/উদাহরণ)"} আপডেট করা হয়েছে
+            </p>
           )}
           {result.skipped > 0 && (
-            <p>↩ {result.skipped}টি শব্দ আগেই হুবহু ছিল, স্কিপ করা হয়েছে</p>
+            <p>↩ {result.skipped}টি {unit} আগেই হুবহু ছিল, স্কিপ করা হয়েছে</p>
           )}
           {result.errors.map((err, i) => (
             <p key={i}>✗ {err}</p>

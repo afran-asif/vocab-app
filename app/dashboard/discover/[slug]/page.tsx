@@ -26,14 +26,23 @@ export default async function DeckPage({
 
   if (!deck) notFound();
 
+  const isSentences = deck.kind === "SENTENCES";
+  const unit = isSentences ? "বাক্য" : "শব্দ";
+  // Sentences keep their authored order (cuid is time-ordered); words stay alphabetical.
+  const words = isSentences
+    ? [...deck.words].sort((a, b) => a.id.localeCompare(b.id))
+    : deck.words;
   const have = new Set(myWords.map((word) => word.term.toLowerCase()));
-  const remaining = deck.words.filter((word) => !have.has(word.term.toLowerCase()));
-  const generatedCount = deck.words.filter((w) => w.meaning && w.meaningBn).length;
+  const remaining = words.filter((word) => !have.has(word.term.toLowerCase()));
+  const generatedCount = words.filter((w) => w.meaning && w.meaningBn).length;
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
-        <Link href="/dashboard/discover" className="text-sm underline">
+        <Link
+          href={isSentences ? "/dashboard/discover?kind=sentences" : "/dashboard/discover"}
+          className="text-sm underline"
+        >
           ← সব প্যাক
         </Link>
         {deck.level && (
@@ -50,9 +59,9 @@ export default async function DeckPage({
             {deck.description}
           </p>
           <p className="mt-1 text-xs text-gray-400 dark:text-neutral-500">
-            {deck.words.length}টি শব্দ
-            {generatedCount < deck.words.length && (
-              <> · {deck.words.length - generatedCount}টির details এখনো তৈরি হয়নি (click করলে হবে)</>
+            {words.length}টি {unit}
+            {!isSentences && generatedCount < words.length && (
+              <> · {words.length - generatedCount}টির details এখনো তৈরি হয়নি (click করলে হবে)</>
             )}
           </p>
         </div>
@@ -70,11 +79,12 @@ export default async function DeckPage({
       </div>
 
       <ul className="flex flex-col divide-y rounded border dark:border-neutral-800">
-        {deck.words.map((word) => (
+        {words.map((word) => (
           <WordCard
             key={word.id}
             word={word}
             deckSlug={deck.slug}
+            kind={isSentences ? "SENTENCES" : "WORDS"}
             alreadyAdded={have.has(word.term.toLowerCase())}
           />
         ))}

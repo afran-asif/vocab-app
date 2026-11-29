@@ -33,6 +33,7 @@ export async function createDeck(
   const title = String(formData.get("title") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
   const level = String(formData.get("level") ?? "").trim();
+  const kind = formData.get("kind") === "SENTENCES" ? "SENTENCES" : "WORDS";
   const slug = slugify(title);
 
   if (!title || !description) return { error: "Title আর description দুটোই লাগবে" };
@@ -42,7 +43,7 @@ export async function createDeck(
   if (exists) return { error: "এই নামে প্যাক আগেই আছে" };
 
   await prisma.deck.create({
-    data: { slug, title, description, level: level || null },
+    data: { slug, title, description, level: level || null, kind },
   });
 
   revalidatePath("/dashboard/admin/decks");
@@ -75,10 +76,31 @@ export async function bulkAddDeckWords(
   if (!deck) return { added: 0, updated: 0, skipped: 0, errors: ["Deck পাওয়া যায়নি"] };
 
   // Deduplicate and validate
+  const isSentenceDeck = deck.kind === "SENTENCES";
   const cleanMap = new Map<string, DeckWordInput>();
   for (const input of wordInputs) {
-    const term = input.term?.trim().toLowerCase();
-    if (term && /^[a-z][a-z' -]{0,39}$/.test(term) && !cleanMap.has(term)) {
+    const raw = input.term?.trim();
+    if (!raw) continue;
+
+    if (isSentenceDeck) {
+      // Sentences keep their original casing and punctuation.
+      // Dedupe case-insensitively (map key is lowercase, stored term is original).
+      if (raw.length > 500) continue;
+      const key = raw.toLowerCase();
+      if (cleanMap.has(key)) continue;
+      cleanMap.set(key, {
+        term: raw,
+        meaning: input.meaning?.trim() || null,
+        meaningBn: input.meaningBn?.trim() || null,
+        example: null,
+        partOfSpeech: null,
+        pronunciation: null,
+      });
+      continue;
+    }
+
+    const term = raw.toLowerCase();
+    if (/^[a-z][a-z' -]{0,39}$/.test(term) && !cleanMap.has(term)) {
       cleanMap.set(term, {
         term,
         meaning: input.meaning?.trim() || null,
@@ -95,11 +117,11 @@ export async function bulkAddDeckWords(
     return { added: 0, updated: 0, skipped: 0, errors: ["কোনো valid শব্দ পাওয়া যায়নি"] };
   }
 
-  // Find already-existing terms
+  // Find already-existing terms (case-insensitive so re-imports don't duplicate sentences)
   const existing = await prisma.deckWord.findMany({
-    where: { deckId: deck.id, term: { in: terms } },
+    where: { deckId: deck.id, term: { in: terms, mode: "insensitive" } },
   });
-  const existingMap = new Map(existing.map((w) => [w.term, w]));
+  const existingMap = new Map(existing.map((w) => [w.term.toLowerCase(), w]));
 
   const toCreate: DeckWordInput[] = [];
   const toUpdate: { id: string; data: Partial<DeckWordInput> }[] = [];
