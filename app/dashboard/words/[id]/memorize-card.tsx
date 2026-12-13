@@ -1,0 +1,352 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import SpeakButton from "@/components/SpeakButton";
+
+type Props = {
+  term: string;
+  meaningBn: string | null;
+  meaning: string;
+  example: string | null;
+  pronunciation: string | null;
+  partOfSpeech: string | null;
+  tags: string[];
+  colorClass: string;
+  distractors: string[];
+};
+
+type Step = "see" | "meaning" | "example" | "recall";
+
+const nextBtn =
+  "rounded-full bg-white px-6 py-2.5 text-sm font-bold text-gray-900 shadow-sm transition hover:bg-white/90 active:scale-95 sm:text-base";
+const ghostBtn =
+  "rounded-full border border-white/40 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/15 active:scale-95";
+
+function normalize(text: string) {
+  return text
+    .toLowerCase()
+    .replace(/[.,!?'"’]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export default function MemorizeFlow({
+  term,
+  meaningBn,
+  meaning,
+  example,
+  pronunciation,
+  partOfSpeech,
+  tags,
+  colorClass,
+  distractors,
+}: Props) {
+  const isSentence = /\s/.test(term.trim()) || /[.?!]$/.test(term.trim());
+
+  // Build the step list for this particular word.
+  const steps: Step[] = ["see", "meaning"];
+  if (example) steps.push("example");
+  steps.push("recall");
+
+  const [stepIndex, setStepIndex] = useState(0);
+  const [revealed, setRevealed] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
+  const [typed, setTyped] = useState("");
+  const [checked, setChecked] = useState(false);
+
+  // Sentence-pack entries keep their Bangla in `meaning`.
+  const bangla = meaningBn || meaning;
+  const english = meaningBn ? meaning : null;
+
+  const step = steps[stepIndex] as Step | undefined;
+  const isDone = stepIndex >= steps.length;
+
+  // Deterministic option order (no hydration mismatch).
+  const optionWords = (() => {
+    const pool = [term, ...distractors.filter((d) => d !== term)].slice(0, 3);
+    const correctAt = term.length % pool.length;
+    const rest = pool.slice(1);
+    rest.splice(correctAt, 0, term);
+    return rest;
+  })();
+
+  const blanked = example
+    ? example.replace(
+        new RegExp(term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"),
+        "____",
+      )
+    : "";
+
+  function next() {
+    setStepIndex((i) => i + 1);
+  }
+
+  function back() {
+    setStepIndex((i) => Math.max(0, i - 1));
+  }
+
+  function restart() {
+    setStepIndex(0);
+    setRevealed(false);
+    setPicked(null);
+    setTyped("");
+    setChecked(false);
+  }
+
+  const isCorrect =
+    step === "recall" && !isSentence
+      ? normalize(typed) === normalize(term)
+      : false;
+
+  return (
+    <div
+      className={`flex flex-col gap-6 rounded-3xl p-6 text-white shadow-lg sm:p-10 ${colorClass}`}
+    >
+      {/* Progress */}
+      <div className="flex flex-col gap-2">
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-white/70">
+            {isDone ? "সম্পন্ন" : `ধাপ ${stepIndex + 1} / ${steps.length}`}
+          </span>
+          {stepIndex > 0 && !isDone && (
+            <button
+              type="button"
+              onClick={back}
+              className="text-xs text-white/70 underline hover:text-white"
+            >
+              ← পিছনে
+            </button>
+          )}
+        </div>
+        <div className="flex gap-1.5">
+          {steps.map((_, i) => (
+            <span
+              key={i}
+              className={`h-1.5 flex-1 rounded-full transition ${
+                isDone || i <= stepIndex ? "bg-white" : "bg-white/25"
+              }`}
+            />
+          ))}
+        </div>
+      </div>
+
+      {/* Step: see & hear */}
+      {step === "see" && (
+        <div className="flex flex-col items-center gap-4 text-center">
+          <span className="flex h-14 w-14 select-none items-center justify-center rounded-full bg-white/20 text-2xl font-extrabold sm:h-20 sm:w-20 sm:text-4xl">
+            {term.trim().charAt(0).toUpperCase()}
+          </span>
+          <h1 className="text-4xl font-extrabold leading-tight break-words sm:text-6xl">
+            {term}
+          </h1>
+          {pronunciation && (
+            <p className="text-sm text-white/75 sm:text-base">
+              /{pronunciation}/
+            </p>
+          )}
+          <SpeakButton text={term} variant="large" />
+          <p className="text-sm text-white/80 sm:text-base">
+            🔊 চেপে শোনো, তারপর জোরে জোরে পড়ো
+          </p>
+          <button type="button" onClick={next} className={nextBtn}>
+            পড়েছি →
+          </button>
+        </div>
+      )}
+
+      {/* Step: recall the meaning */}
+      {step === "meaning" && (
+        <div className="flex flex-col items-center gap-4 text-center">
+          <p className="text-sm text-white/80 sm:text-base">
+            এই শব্দটার অর্থ কী মনে পড়ছে?
+          </p>
+          <p className="text-3xl font-extrabold break-words sm:text-5xl">
+            {term}
+          </p>
+
+          {!revealed ? (
+            <button
+              type="button"
+              onClick={() => setRevealed(true)}
+              className={nextBtn}
+            >
+              অর্থ দেখো 👀
+            </button>
+          ) : (
+            <div className="flex w-full flex-col items-center gap-2">
+              <p className="text-2xl font-bold sm:text-3xl">{bangla}</p>
+              {english && (
+                <p className="text-sm text-white/85 sm:text-base">{english}</p>
+              )}
+              <button type="button" onClick={next} className={`${nextBtn} mt-2`}>
+                এগিয়ে যাও →
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Step: pick the word in a sentence */}
+      {step === "example" && (
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-white/85 sm:text-base">
+            বাক্যের শূন্যস্থানে কোন শব্দটি বসবে?
+          </p>
+          <p className="rounded-xl bg-white/15 px-4 py-3 text-base italic leading-relaxed sm:rounded-2xl sm:px-5 sm:py-4 sm:text-lg">
+            &ldquo;{blanked}&rdquo;
+          </p>
+
+          <div className="grid gap-2 sm:grid-cols-3">
+            {optionWords.map((option) => {
+              const answered = picked !== null;
+              const isRight = option === term;
+              const isPicked = option === picked;
+
+              let style =
+                "rounded-xl bg-white/15 px-4 py-3 text-sm font-semibold transition hover:bg-white/25 active:scale-95 sm:text-base";
+              if (answered && isRight) {
+                style = "rounded-xl bg-white px-4 py-3 text-sm font-bold text-gray-900 sm:text-base";
+              } else if (answered && isPicked && !isRight) {
+                style =
+                  "rounded-xl bg-black/30 px-4 py-3 text-sm font-semibold text-white/60 line-through sm:text-base";
+              } else if (answered) {
+                style =
+                  "rounded-xl bg-white/10 px-4 py-3 text-sm font-semibold text-white/50 sm:text-base";
+              }
+
+              return (
+                <button
+                  key={option}
+                  type="button"
+                  disabled={answered}
+                  onClick={() => setPicked(option)}
+                  className={style}
+                >
+                  {option}
+                </button>
+              );
+            })}
+          </div>
+
+          {picked !== null && (
+            <div className="flex flex-col gap-3">
+              <p className="text-sm font-semibold sm:text-base">
+                {picked === term
+                  ? "🎉 একদম ঠিক!"
+                  : `সঠিক উত্তর: ${term}`}
+              </p>
+              <button type="button" onClick={next} className={nextBtn}>
+                এগিয়ে যাও →
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Step: write / recall from Bangla */}
+      {step === "recall" && (
+        <div className="flex flex-col gap-4">
+          <p className="text-sm text-white/85 sm:text-base">
+            {isSentence
+              ? "বাংলা অর্থ দেখে ইংরেজি বাক্যটি মনে করার চেষ্টা করো"
+              : "বাংলা অর্থ দেখে ইংরেজি শব্দটি লেখো"}
+          </p>
+          <p className="text-2xl font-bold sm:text-3xl">{bangla}</p>
+
+          {isSentence ? (
+            <div className="flex flex-col gap-3">
+              {!revealed ? (
+                <button
+                  type="button"
+                  onClick={() => setRevealed(true)}
+                  className={`${nextBtn} self-start`}
+                >
+                  উত্তর দেখো 👀
+                </button>
+              ) : (
+                <>
+                  <p className="rounded-xl bg-white/15 px-4 py-3 text-base font-semibold sm:text-lg">
+                    {term}
+                  </p>
+                  <button type="button" onClick={next} className={`${nextBtn} self-start`}>
+                    শেষ করো →
+                  </button>
+                </>
+              )}
+            </div>
+          ) : (
+            <>
+              <input
+                value={typed}
+                onChange={(e) => {
+                  setTyped(e.target.value);
+                  setChecked(false);
+                }}
+                placeholder="Type the English word"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                disabled={checked && isCorrect}
+                className="w-full rounded-xl bg-white/95 px-4 py-3 text-base text-gray-900 placeholder:text-gray-400 focus:outline-hidden focus:ring-2 focus:ring-white"
+              />
+              {!checked ? (
+                <button
+                  type="button"
+                  onClick={() => setChecked(true)}
+                  disabled={!typed.trim()}
+                  className={`${nextBtn} self-start disabled:cursor-not-allowed disabled:opacity-50`}
+                >
+                  চেক করো
+                </button>
+              ) : (
+                <div className="flex flex-col gap-3">
+                  <p className="text-sm font-semibold sm:text-base">
+                    {isCorrect ? "🎉 একদম ঠিক!" : `সঠিক উত্তর: ${term}`}
+                  </p>
+                  <button type="button" onClick={next} className={`${nextBtn} self-start`}>
+                    শেষ করো →
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Done */}
+      {isDone && (
+        <div className="flex flex-col items-center gap-4 text-center">
+          <span className="text-5xl">🎉</span>
+          <h2 className="text-2xl font-extrabold break-words sm:text-3xl">
+            {term}
+          </h2>
+          <p className="text-sm text-white/85 sm:text-base">
+            তুমি {steps.length} ধাপে শব্দটা মনে করলে!
+          </p>
+          <div className="flex flex-wrap justify-center gap-2">
+            <button type="button" onClick={restart} className={ghostBtn}>
+              আবার শুরু করো
+            </button>
+            <Link href="/dashboard/review" className={nextBtn}>
+              Review শুরু করো →
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {tags.length > 0 && !isDone && (
+        <div className="flex flex-wrap gap-1.5">
+          {tags.map((tag) => (
+            <span
+              key={tag}
+              className="rounded-full bg-white/20 px-2.5 py-0.5 text-[11px]"
+            >
+              #{tag}
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
