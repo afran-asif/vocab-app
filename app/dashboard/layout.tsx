@@ -17,42 +17,49 @@ export default async function DashboardLayout({
   }
 
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-20 flex items-center justify-between border-b border-gray-200 bg-white/80 px-4 py-3 backdrop-blur-md dark:border-neutral-800 dark:bg-neutral-950/80 sm:px-6">
-        <nav className="flex items-center gap-4 text-sm font-medium sm:gap-6">
-          <Link
-            href="/dashboard"
-            className="text-lg font-black tracking-tight text-gray-900 transition hover:text-black dark:text-neutral-100 dark:hover:text-white sm:text-xl"
-          >
-            VOCAB
+    <div className="min-h-dvh">
+      <header className="sticky top-0 z-30 border-b border-white/60 bg-white/75 backdrop-blur-xl dark:border-neutral-800/80 dark:bg-neutral-950/75">
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 sm:flex-nowrap sm:gap-x-5 sm:px-6 sm:py-3">
+          <Link href="/dashboard" className="flex shrink-0 items-center gap-2">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-linear-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-base font-black text-white shadow-md shadow-indigo-500/30">
+              V
+            </span>
+            <span className="bg-linear-to-r from-indigo-600 to-fuchsia-600 bg-clip-text text-lg font-black tracking-tight text-transparent sm:text-xl">
+              VOCAB
+            </span>
           </Link>
-          <NavLink href="/dashboard/discover">Discover</NavLink>
-          <NavLink href="/dashboard/words">Words</NavLink>
-          <NavLink href="/dashboard/review">Review</NavLink>
-          {isAdmin(session.user.email) && (
-            <NavLink href="/dashboard/admin/decks">Admin</NavLink>
-          )}
-        </nav>
-        <div className="flex items-center gap-2.5 sm:gap-4 text-sm">
-          <span className="hidden text-gray-600 dark:text-neutral-400 md:inline">
-            {session.user.email}
-          </span>
-          <ThemeToggle />
-          <form
-            action={async () => {
-              "use server";
-              await signOut({ redirectTo: "/login" });
-            }}
-          >
-            <button
-              type="submit"
-              className="text-xs text-gray-500 underline transition hover:text-red-600 dark:text-neutral-400 dark:hover:text-red-400"
+
+          <nav className="order-last flex w-full items-center gap-1.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] sm:order-2 sm:w-auto sm:overflow-visible">
+            <NavLink href="/dashboard/discover">🧭 Discover</NavLink>
+            <NavLink href="/dashboard/words">📚 Words</NavLink>
+            <NavLink href="/dashboard/review">🔁 Review</NavLink>
+            {isAdmin(session.user.email) && (
+              <NavLink href="/dashboard/admin/decks">🛠️ Admin</NavLink>
+            )}
+          </nav>
+
+          <div className="ml-auto flex items-center gap-2 text-sm sm:order-3 sm:gap-3">
+            <span className="hidden max-w-44 truncate text-xs font-medium text-gray-500 md:inline dark:text-neutral-400">
+              {session.user.email}
+            </span>
+            <ThemeToggle />
+            <form
+              action={async () => {
+                "use server";
+                await signOut({ redirectTo: "/login" });
+              }}
             >
-              Sign out
-            </button>
-          </form>
+              <button
+                type="submit"
+                className="whitespace-nowrap rounded-full border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-gray-600 shadow-xs transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 active:scale-95 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:border-red-900 dark:hover:bg-red-950/40 dark:hover:text-red-300"
+              >
+                Sign out
+              </button>
+            </form>
+          </div>
         </div>
       </header>
+
       <main className="mx-auto max-w-3xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
     </div>
   );

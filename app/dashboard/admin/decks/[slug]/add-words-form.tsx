@@ -370,40 +370,49 @@ export default function AddWordsForm({
   const wordsWithMeaning = fileWords.filter((w) => w.meaningBn || w.meaning);
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-xs dark:border-neutral-800 dark:bg-neutral-900">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3 dark:border-neutral-800">
-        <h2 className="font-semibold text-gray-900 dark:text-white">
-          {unit} যোগ করো
-        </h2>
-        <div className="flex rounded-lg bg-gray-100 p-0.5 text-xs font-medium dark:bg-neutral-800">
+    <div className="relative isolate flex flex-col gap-4 overflow-hidden rounded-3xl border border-indigo-100/80 bg-white/90 p-4 shadow-sm sm:p-5 dark:border-neutral-800 dark:bg-neutral-900/70">
+      <span className="pointer-events-none absolute -top-16 -right-12 -z-10 h-44 w-44 rounded-full bg-indigo-400/10 blur-2xl" />
+
+      <div className="flex flex-col gap-3 border-b border-indigo-100/70 pb-4 sm:flex-row sm:items-center sm:justify-between dark:border-neutral-800">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-indigo-500 via-violet-500 to-fuchsia-500 text-lg shadow-md shadow-indigo-500/20">
+            {isSentences ? "💬" : "📥"}
+          </span>
+          <h2 className="text-base font-black text-gray-900 sm:text-lg dark:text-white">
+            {unit} যোগ করো
+          </h2>
+        </div>
+        <div className="grid w-full grid-cols-2 gap-1 rounded-full border border-indigo-100 bg-indigo-50/70 p-1 text-xs font-bold sm:flex sm:w-auto dark:border-neutral-800 dark:bg-neutral-800/70">
           <button
             type="button"
             onClick={() => setActiveTab("file")}
-            className={`rounded-md px-3 py-1.5 transition ${
+            className={`whitespace-nowrap rounded-full px-3 py-2 transition active:scale-95 sm:px-4 sm:py-1.5 ${
               activeTab === "file"
-                ? "bg-white text-black shadow-xs dark:bg-neutral-700 dark:text-white"
-                : "text-gray-600 hover:text-black dark:text-neutral-400 dark:hover:text-white"
+                ? "bg-linear-to-r from-indigo-600 to-violet-600 text-white shadow-sm"
+                : "text-indigo-700/70 hover:bg-white/70 hover:text-indigo-700 dark:text-neutral-300 dark:hover:bg-neutral-700/60 dark:hover:text-white"
             }`}
           >
-            📂 ফাইল আপলোড (JSON/CSV/TXT)
+            📂 <span className="sm:hidden">ফাইল</span>
+            <span className="hidden sm:inline">ফাইল আপলোড (JSON/CSV/TXT)</span>
           </button>
           <button
             type="button"
             onClick={() => setActiveTab("text")}
-            className={`rounded-md px-3 py-1.5 transition ${
+            className={`whitespace-nowrap rounded-full px-3 py-2 transition active:scale-95 sm:px-4 sm:py-1.5 ${
               activeTab === "text"
-                ? "bg-white text-black shadow-xs dark:bg-neutral-700 dark:text-white"
-                : "text-gray-600 hover:text-black dark:text-neutral-400 dark:hover:text-white"
+                ? "bg-linear-to-r from-indigo-600 to-violet-600 text-white shadow-sm"
+                : "text-indigo-700/70 hover:bg-white/70 hover:text-indigo-700 dark:text-neutral-300 dark:hover:bg-neutral-700/60 dark:hover:text-white"
             }`}
           >
-            ✍️ টেক্সট লিখে যোগ
+            ✍️ <span className="sm:hidden">টেক্সট</span>
+            <span className="hidden sm:inline">টেক্সট লিখে যোগ</span>
           </button>
         </div>
       </div>
 
       {activeTab === "file" ? (
         <div className="flex flex-col gap-3">
-          <div className="rounded-lg border-2 border-dashed border-gray-300 p-6 text-center dark:border-neutral-700">
+          <div className="rounded-2xl border-2 border-dashed border-indigo-200 bg-linear-to-br from-indigo-50/70 via-white/60 to-fuchsia-50/60 p-5 text-center transition hover:border-indigo-300 hover:from-indigo-50 sm:p-6 dark:border-indigo-900/60 dark:from-indigo-950/30 dark:via-neutral-900/40 dark:to-fuchsia-950/20 dark:hover:border-indigo-800">
             <input
               ref={fileRef}
               type="file"
@@ -412,11 +421,13 @@ export default function AddWordsForm({
               onChange={handleFileChange}
             />
             <div className="flex flex-col items-center gap-2">
-              <span className="text-3xl">📄</span>
-              <p className="text-sm font-medium text-gray-800 dark:text-neutral-200">
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/90 text-2xl shadow-sm dark:bg-neutral-900/80">
+                📄
+              </span>
+              <p className="text-sm font-bold text-gray-900 dark:text-neutral-100">
                 JSON, CSV বা TXT ফাইল নির্বাচন করো
               </p>
-              <p className="text-xs text-gray-500 dark:text-neutral-400">
+              <p className="max-w-md text-xs leading-relaxed text-gray-500 dark:text-neutral-400">
                 {isSentences
                   ? "প্রতি লাইনে একটি বাক্য, তারপর TAB বা | দিয়ে বাংলা অর্থ (ঐচ্ছিক)"
                   : "JSON-এ বাংলা অর্থ থাকলে সেটিও সরাসরি সেভ হবে"}
@@ -425,7 +436,7 @@ export default function AddWordsForm({
                 type="button"
                 onClick={() => fileRef.current?.click()}
                 disabled={running}
-                className="mt-2 rounded-lg bg-gray-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-black disabled:opacity-50 dark:bg-neutral-100 dark:text-black dark:hover:bg-white"
+                className="mt-2 min-h-11 rounded-full bg-linear-to-r from-indigo-600 to-violet-600 px-5 py-2 text-sm font-bold text-white shadow-md shadow-indigo-500/25 transition hover:from-indigo-500 hover:to-violet-500 active:scale-95 disabled:opacity-50"
               >
                 ফাইল ব্রাউজ করো
               </button>
@@ -433,24 +444,24 @@ export default function AddWordsForm({
           </div>
 
           {fileError && (
-            <div className="rounded-lg bg-red-50 p-3 text-xs text-red-700 dark:bg-red-950/40 dark:text-red-300">
+            <div className="rounded-2xl bg-red-50 px-4 py-3 text-xs font-medium text-red-700 dark:bg-red-950/40 dark:text-red-300">
               {fileError}
             </div>
           )}
 
           {fileWords.length > 0 && (
-            <div className="flex flex-col gap-3 rounded-lg border border-gray-200 bg-gray-50/50 p-4 dark:border-neutral-800 dark:bg-neutral-900/40">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-col gap-3 rounded-2xl border border-indigo-100 bg-indigo-50/40 p-4 dark:border-neutral-800 dark:bg-neutral-900/40">
+              <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <span className="font-semibold text-gray-900 dark:text-white">
+                  <span className="text-sm font-black break-words text-gray-900 dark:text-white">
                     {fileName}
                   </span>
-                  <div className="mt-0.5 flex flex-wrap gap-2 text-xs text-gray-500 dark:text-neutral-400">
-                    <span className="rounded bg-green-100 px-2 py-0.5 font-medium text-green-800 dark:bg-green-950/50 dark:text-green-300">
+                  <div className="mt-1 flex flex-wrap gap-1.5 text-xs text-gray-500 dark:text-neutral-400">
+                    <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
                       ✓ {fileWords.length}টি {unit} পাওয়া গেছে
                     </span>
                     {wordsWithMeaning.length > 0 && (
-                      <span className="rounded bg-blue-100 px-2 py-0.5 font-medium text-blue-800 dark:bg-blue-950/50 dark:text-blue-300">
+                      <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-bold text-sky-800 dark:bg-sky-950/50 dark:text-sky-300">
                         {wordsWithMeaning.length}টির অর্থ অন্তর্ভুক্ত আছে
                       </span>
                     )}
@@ -462,39 +473,39 @@ export default function AddWordsForm({
                     setFileWords([]);
                     setFileName("");
                   }}
-                  className="text-xs text-gray-500 underline hover:text-black dark:hover:text-white"
+                  className="rounded-full px-2.5 py-1 text-xs font-semibold text-gray-500 underline-offset-2 transition hover:bg-red-50 hover:text-red-600 hover:underline dark:hover:bg-red-950/30 dark:hover:text-red-300"
                 >
                   বাতিল
                 </button>
               </div>
 
               {/* Preview table */}
-              <div className="max-h-48 overflow-y-auto rounded border bg-white p-2 text-xs dark:border-neutral-800 dark:bg-neutral-950">
-                <table className="w-full text-left">
+              <div className="max-h-56 overflow-x-auto overflow-y-auto rounded-xl border border-indigo-100 bg-white p-2 text-xs dark:border-neutral-800 dark:bg-neutral-950">
+                <table className="w-full table-fixed text-left">
                   <thead>
-                    <tr className="border-b text-gray-500 dark:border-neutral-800">
-                      <th className="pb-1 font-medium">#</th>
-                      <th className="pb-1 font-medium">
+                    <tr className="border-b border-indigo-100 text-indigo-700/80 dark:border-neutral-800 dark:text-indigo-300/80">
+                      <th className="w-7 pb-1.5 font-bold">#</th>
+                      <th className="pb-1.5 font-bold">
                         {isSentences ? "Sentence" : "Word"}
                       </th>
-                      <th className="pb-1 font-medium">বাংলা অর্থ</th>
-                      {!isSentences && <th className="pb-1 font-medium">POS</th>}
+                      <th className="w-[38%] pb-1.5 font-bold">বাংলা অর্থ</th>
+                      {!isSentences && <th className="w-14 pb-1.5 font-bold">POS</th>}
                     </tr>
                   </thead>
-                  <tbody className="divide-y dark:divide-neutral-800">
+                  <tbody className="divide-y divide-indigo-50 dark:divide-neutral-800">
                     {fileWords.slice(0, 15).map((w, idx) => (
-                      <tr key={idx} className="py-1">
-                        <td className="py-1 text-gray-400">{idx + 1}</td>
-                        <td className="py-1 font-medium">{w.term}</td>
-                        <td className="py-1 text-gray-600 dark:text-neutral-300">
+                      <tr key={idx}>
+                        <td className="py-1.5 pr-1 align-top text-gray-400">{idx + 1}</td>
+                        <td className="py-1.5 pr-1 align-top font-bold break-words">{w.term}</td>
+                        <td className="py-1.5 pr-1 align-top break-words text-gray-600 dark:text-neutral-300">
                           {w.meaningBn || (
-                            <span className="italic text-gray-400">
+                            <span className="text-gray-400 italic">
                               {isSentences ? "-" : "(on-demand)"}
                             </span>
                           )}
                         </td>
                         {!isSentences && (
-                          <td className="py-1 text-gray-400">
+                          <td className="py-1.5 align-top text-gray-400">
                             {w.partOfSpeech || "-"}
                           </td>
                         )}
@@ -503,7 +514,7 @@ export default function AddWordsForm({
                   </tbody>
                 </table>
                 {fileWords.length > 15 && (
-                  <p className="pt-2 text-center text-xs text-gray-400">
+                  <p className="pt-2 text-center text-xs font-medium text-indigo-600/70 dark:text-indigo-300/70">
                     ... আরও {fileWords.length - 15}টি {unit} রয়েছে
                   </p>
                 )}
@@ -513,7 +524,7 @@ export default function AddWordsForm({
                 type="button"
                 onClick={handleImportFile}
                 disabled={running}
-                className="rounded-lg bg-black py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-gray-800 disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+                className="min-h-12 w-full rounded-2xl bg-linear-to-r from-indigo-600 to-violet-600 px-4 py-3 text-sm font-bold text-white shadow-md shadow-indigo-500/25 transition hover:from-indigo-500 hover:to-violet-500 active:scale-[0.99] disabled:opacity-50"
               >
                 {running
                   ? "সেভ হচ্ছে..."
@@ -524,7 +535,8 @@ export default function AddWordsForm({
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <p className="text-xs text-gray-600 dark:text-neutral-400">
+          <p className="rounded-2xl bg-sky-50/80 px-4 py-2.5 text-xs leading-relaxed font-medium text-sky-800 dark:bg-sky-950/30 dark:text-sky-200">
+            💡{" "}
             {isSentences
               ? "প্রতি লাইনে একটি করে বাক্য লিখুন। বাক্যের ভেতরে কমা থাকতে পারে।"
               : "প্রতি লাইনে একটি করে শব্দ লিখুন অথবা কমা দিয়ে লিখুন।"}
@@ -532,25 +544,25 @@ export default function AddWordsForm({
           <textarea
             value={text}
             onChange={(e) => setText(e.target.value)}
-            rows={7}
+            rows={6}
             disabled={running}
             placeholder={
               isSentences
                 ? "How are you doing?\nI'm on my way.\nCould you please help me?"
                 : "airport\nluggage\npassport\n\nঅথবা: airport, luggage, passport"
             }
-            className="rounded-lg border border-gray-300 p-3 font-mono text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="min-h-36 rounded-2xl border-2 border-indigo-100 bg-white/90 p-3.5 font-mono text-base text-gray-900 placeholder:text-gray-400 transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 focus:outline-hidden sm:text-sm dark:border-neutral-700 dark:bg-neutral-900/80 dark:text-neutral-100 dark:placeholder:text-neutral-500 dark:focus:border-indigo-500 dark:focus:ring-indigo-950"
           />
           {text.trim() && (
-            <p className="text-xs text-gray-500 dark:text-neutral-400">
-              {textTerms.length}টি অনন্য {unit} পাওয়া গেছে
+            <p className="text-xs font-semibold text-indigo-700 dark:text-indigo-300">
+              ✨ {textTerms.length}টি অনন্য {unit} পাওয়া গেছে
             </p>
           )}
           <button
             type="button"
             onClick={handleRunText}
             disabled={running || textTerms.length === 0}
-            className="rounded-lg bg-black py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-gray-800 disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+            className="min-h-12 w-full rounded-2xl bg-linear-to-r from-indigo-600 to-violet-600 px-4 py-3 text-sm font-bold text-white shadow-md shadow-indigo-500/25 transition hover:from-indigo-500 hover:to-violet-500 active:scale-[0.99] disabled:opacity-50"
           >
             {running
               ? "যোগ হচ্ছে..."
@@ -561,10 +573,10 @@ export default function AddWordsForm({
 
       {result && (
         <div
-          className={`rounded-lg p-3 text-xs ${
+          className={`flex flex-col gap-1 rounded-2xl px-4 py-3 text-xs leading-relaxed font-semibold ${
             result.errors.length > 0
               ? "bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-300"
-              : "bg-green-50 text-green-800 dark:bg-green-950/40 dark:text-green-300"
+              : "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
           }`}
         >
           {result.added > 0 && (
@@ -611,9 +623,9 @@ export function DeleteDeckWordButton({
       type="button"
       onClick={handleDelete}
       disabled={pending}
-      className="shrink-0 rounded border border-red-200 px-3 py-1.5 text-xs text-red-600 transition hover:bg-red-50 disabled:opacity-50 dark:border-red-900 dark:text-red-400 dark:hover:bg-red-950/30"
+      className="min-h-10 shrink-0 self-end rounded-full border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-bold whitespace-nowrap text-red-600 transition hover:border-red-300 hover:bg-red-100 active:scale-95 disabled:opacity-50 sm:self-auto dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300 dark:hover:bg-red-950/50"
     >
-      {pending ? "..." : "Remove"}
+      {pending ? "..." : "🗑 Remove"}
     </button>
   );
 }

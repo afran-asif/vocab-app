@@ -37,7 +37,7 @@ export default async function WordDetailPage({
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
       <Link
         href="/dashboard/words"
-        className="text-sm text-gray-600 underline hover:text-black dark:text-neutral-400 dark:hover:text-white"
+        className="inline-flex items-center gap-1 self-start rounded-full border border-indigo-100 bg-white/80 px-3.5 py-1.5 text-sm font-semibold text-indigo-700 shadow-xs transition hover:bg-indigo-50 active:scale-95 dark:border-indigo-900/60 dark:bg-neutral-900/70 dark:text-indigo-300 dark:hover:bg-indigo-950/50"
       >
         ← সব শব্দে ফিরে যাও
       </Link>
@@ -61,7 +61,7 @@ export default async function WordDetailPage({
       <div className="flex justify-center">
         <Link
           href="/dashboard/review"
-          className="rounded-full border border-gray-300 px-5 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
+          className="inline-flex min-h-11 items-center rounded-full bg-linear-to-r from-indigo-600 to-violet-600 px-6 py-2.5 text-sm font-bold text-white shadow-md shadow-indigo-500/25 transition hover:from-indigo-500 hover:to-violet-500 active:scale-95"
         >
           Review শুরু করো →
         </Link>

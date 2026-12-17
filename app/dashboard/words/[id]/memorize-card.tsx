@@ -18,10 +18,17 @@ type Props = {
 
 type Step = "see" | "meaning" | "example" | "recall";
 
+const stepTitles: Record<Step, string> = {
+  see: "দেখো ও শোনো",
+  meaning: "অর্থ মনে করো",
+  example: "বাক্যে চিনো",
+  recall: "নিজে লেখো",
+};
+
 const nextBtn =
-  "rounded-full bg-white px-6 py-2.5 text-sm font-bold text-gray-900 shadow-sm transition hover:bg-white/90 active:scale-95 sm:text-base";
+  "rounded-full bg-white px-6 py-3 text-sm font-bold text-gray-900 shadow-sm transition hover:bg-white/90 active:scale-95 sm:py-2.5 sm:text-base";
 const ghostBtn =
-  "rounded-full border border-white/40 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/15 active:scale-95";
+  "rounded-full border border-white/40 px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/15 active:scale-95 sm:py-2.5";
 
 function normalize(text: string) {
   return text
@@ -101,19 +108,25 @@ export default function MemorizeFlow({
 
   return (
     <div
-      className={`flex flex-col gap-6 rounded-3xl p-6 text-white shadow-lg sm:p-10 ${colorClass}`}
+      className={`relative isolate flex flex-col gap-5 overflow-hidden rounded-3xl p-5 text-white shadow-xl shadow-black/10 sm:gap-6 sm:p-10 ${colorClass}`}
     >
+      {/* Playful background bubbles */}
+      <span className="pointer-events-none absolute -top-14 -right-12 -z-10 h-44 w-44 rounded-full bg-white/10" />
+      <span className="pointer-events-none absolute -bottom-16 -left-12 -z-10 h-40 w-40 rounded-full bg-black/10" />
+
       {/* Progress */}
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-2.5">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-white/70">
-            {isDone ? "সম্পন্ন" : `ধাপ ${stepIndex + 1} / ${steps.length}`}
+          <span className="rounded-full bg-white/20 px-3 py-1 text-[11px] font-bold tracking-wider text-white uppercase">
+            {isDone
+              ? "সম্পন্ন 🎉"
+              : `ধাপ ${stepIndex + 1}/${steps.length}${step ? ` · ${stepTitles[step]}` : ""}`}
           </span>
           {stepIndex > 0 && !isDone && (
             <button
               type="button"
               onClick={back}
-              className="text-xs text-white/70 underline hover:text-white"
+              className="rounded-full px-2.5 py-1 text-xs font-semibold text-white/80 underline hover:bg-white/10 hover:text-white"
             >
               ← পিছনে
             </button>
@@ -123,9 +136,9 @@ export default function MemorizeFlow({
           {steps.map((_, i) => (
             <span
               key={i}
-              className={`h-1.5 flex-1 rounded-full transition ${
+              className={`h-2 flex-1 rounded-full transition ${
                 isDone || i <= stepIndex ? "bg-white" : "bg-white/25"
-              }`}
+              } ${i === stepIndex && !isDone ? "animate-pulse" : ""}`}
             />
           ))}
         </div>
@@ -137,7 +150,7 @@ export default function MemorizeFlow({
           <span className="flex h-14 w-14 select-none items-center justify-center rounded-full bg-white/20 text-2xl font-extrabold sm:h-20 sm:w-20 sm:text-4xl">
             {term.trim().charAt(0).toUpperCase()}
           </span>
-          <h1 className="text-4xl font-extrabold leading-tight break-words sm:text-6xl">
+          <h1 className="w-full text-4xl font-extrabold leading-tight break-words sm:text-6xl">
             {term}
           </h1>
           {pronunciation && (
@@ -193,7 +206,7 @@ export default function MemorizeFlow({
           <p className="text-sm text-white/85 sm:text-base">
             বাক্যের শূন্যস্থানে কোন শব্দটি বসবে?
           </p>
-          <p className="rounded-xl bg-white/15 px-4 py-3 text-base italic leading-relaxed sm:rounded-2xl sm:px-5 sm:py-4 sm:text-lg">
+          <p className="w-full rounded-xl bg-white/15 px-4 py-3 text-base italic leading-relaxed break-words sm:rounded-2xl sm:px-5 sm:py-4 sm:text-lg">
             &ldquo;{blanked}&rdquo;
           </p>
 
@@ -204,15 +217,15 @@ export default function MemorizeFlow({
               const isPicked = option === picked;
 
               let style =
-                "rounded-xl bg-white/15 px-4 py-3 text-sm font-semibold transition hover:bg-white/25 active:scale-95 sm:text-base";
+                "break-words rounded-xl bg-white/15 px-4 py-3.5 text-base font-semibold transition hover:bg-white/25 active:scale-95";
               if (answered && isRight) {
-                style = "rounded-xl bg-white px-4 py-3 text-sm font-bold text-gray-900 sm:text-base";
+                style = "break-words rounded-xl bg-white px-4 py-3.5 text-base font-bold text-gray-900";
               } else if (answered && isPicked && !isRight) {
                 style =
-                  "rounded-xl bg-black/30 px-4 py-3 text-sm font-semibold text-white/60 line-through sm:text-base";
+                  "break-words rounded-xl bg-black/30 px-4 py-3.5 text-base font-semibold text-white/60 line-through";
               } else if (answered) {
                 style =
-                  "rounded-xl bg-white/10 px-4 py-3 text-sm font-semibold text-white/50 sm:text-base";
+                  "break-words rounded-xl bg-white/10 px-4 py-3.5 text-base font-semibold text-white/50";
               }
 
               return (
@@ -266,7 +279,7 @@ export default function MemorizeFlow({
                 </button>
               ) : (
                 <>
-                  <p className="rounded-xl bg-white/15 px-4 py-3 text-base font-semibold sm:text-lg">
+                  <p className="rounded-xl bg-white/15 px-4 py-3 text-base font-semibold break-words sm:text-lg">
                     {term}
                   </p>
                   <button type="button" onClick={next} className={`${nextBtn} self-start`}>

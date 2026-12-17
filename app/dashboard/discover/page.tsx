@@ -3,6 +3,20 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 
+const deckGradients = [
+  "from-indigo-500 to-violet-500",
+  "from-sky-500 to-cyan-500",
+  "from-emerald-500 to-teal-500",
+  "from-amber-500 to-orange-500",
+  "from-rose-500 to-pink-500",
+  "from-fuchsia-500 to-purple-500",
+];
+
+const tabBase =
+  "whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition active:scale-95";
+const tabActive = `${tabBase} bg-linear-to-r from-indigo-600 to-violet-600 text-white shadow-sm`;
+const tabInactive = `${tabBase} text-gray-600 hover:bg-indigo-50 hover:text-indigo-700 dark:text-neutral-300 dark:hover:bg-indigo-950/50 dark:hover:text-indigo-200`;
+
 export default async function DiscoverPage({
   searchParams,
 }: {
@@ -31,72 +45,103 @@ export default async function DiscoverPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Discover</h1>
-        <p className="mt-1 text-sm text-gray-600 dark:text-neutral-400">
-          {isSentences
-            ? "দৈনন্দিন ব্যবহারের গুরুত্বপূর্ণ বাক্য — এক ক্লিকে নিজের তালিকায় যোগ করো।"
-            : "তৈরি করা শব্দের প্যাক থেকে এক ক্লিকে নিজের তালিকায় শব্দ যোগ করো।"}
-        </p>
+      <div className="flex items-start gap-3">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-sky-500 via-indigo-500 to-violet-600 text-2xl shadow-md shadow-indigo-500/25">
+          {isSentences ? "💬" : "🧭"}
+        </span>
+        <div>
+          <h1 className="text-2xl font-black tracking-tight">Discover</h1>
+          <p className="mt-1 text-sm text-gray-600 dark:text-neutral-400">
+            {isSentences
+              ? "দৈনন্দিন ব্যবহারের গুরুত্বপূর্ণ বাক্য — এক ক্লিকে নিজের তালিকায় যোগ করো।"
+              : "তৈরি করা শব্দের প্যাক থেকে এক ক্লিকে নিজের তালিকায় শব্দ যোগ করো।"}
+          </p>
+        </div>
       </div>
 
-      <div className="flex gap-2">
+      <div className="inline-flex w-fit gap-1 rounded-full border border-indigo-100 bg-white/80 p-1 shadow-xs dark:border-neutral-800 dark:bg-neutral-900/70">
         <Link
           href="/dashboard/discover"
-          className={
-            isSentences
-              ? "rounded-full border border-gray-300 px-4 py-1.5 text-sm text-gray-600 transition hover:bg-gray-50 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-900"
-              : "rounded-full bg-black px-4 py-1.5 text-sm font-medium text-white dark:bg-white dark:text-black"
-          }
+          className={isSentences ? tabInactive : tabActive}
         >
           শব্দ
         </Link>
         <Link
           href="/dashboard/discover?kind=sentences"
-          className={
-            isSentences
-              ? "rounded-full bg-black px-4 py-1.5 text-sm font-medium text-white dark:bg-white dark:text-black"
-              : "rounded-full border border-gray-300 px-4 py-1.5 text-sm text-gray-600 transition hover:bg-gray-50 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-900"
-          }
+          className={isSentences ? tabActive : tabInactive}
         >
           বাক্য
         </Link>
       </div>
 
       {decks.length === 0 ? (
-        <p className="text-gray-600 dark:text-neutral-400">
-          {isSentences ? "এখনো কোনো বাক্যের প্যাক নেই।" : "এখনো কোনো প্যাক নেই।"}
-        </p>
+        <div className="flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-indigo-200 bg-white/70 px-4 py-12 text-center dark:border-indigo-900/60 dark:bg-neutral-900/50">
+          <span className="text-4xl">📦</span>
+          <p className="text-sm font-semibold text-gray-700 sm:text-base dark:text-neutral-300">
+            {isSentences
+              ? "এখনো কোনো বাক্যের প্যাক নেই।"
+              : "এখনো কোনো প্যাক নেই।"}
+          </p>
+        </div>
       ) : (
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {decks.map((deck) => {
+        <ul className="grid gap-4 sm:grid-cols-2">
+          {decks.map((deck, index) => {
             const total = deck.words.length;
             const added = deck.words.filter((word) =>
               have.has(word.term.toLowerCase()),
             ).length;
+            const gradient = deckGradients[index % deckGradients.length];
+            const percent = total > 0 ? Math.round((added / total) * 100) : 0;
+            const done = total > 0 && added === total;
 
             return (
               <li key={deck.id}>
                 <Link
                   href={`/dashboard/discover/${deck.slug}`}
-                  className="flex h-full flex-col gap-2 rounded-xl border border-gray-200 p-4 transition hover:bg-gray-50 dark:border-neutral-800 dark:hover:bg-neutral-900"
+                  className="group flex h-full flex-col gap-3 rounded-3xl border border-indigo-100/80 bg-white/90 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-lg hover:shadow-indigo-500/10 dark:border-neutral-800 dark:bg-neutral-900/70 dark:hover:border-indigo-900"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="font-semibold">{deck.title}</h2>
+                    <span
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br ${gradient} text-xl text-white shadow-md`}
+                    >
+                      {isSentences ? "💬" : "📘"}
+                    </span>
                     {deck.level && (
-                      <span className="rounded bg-gray-100 px-2 py-0.5 text-xs dark:bg-neutral-800">
+                      <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
                         {deck.level}
                       </span>
                     )}
                   </div>
-                  <p className="text-sm text-gray-600 dark:text-neutral-400">
-                    {deck.description}
-                  </p>
-                  <p className="mt-auto text-xs text-gray-500">
-                    {added === total
-                      ? `✓ সব ${total}টা যোগ করা হয়েছে`
-                      : `${added}/${total} যোগ করা হয়েছে`}
-                  </p>
+
+                  <div>
+                    <h2 className="text-lg font-extrabold text-gray-900 transition group-hover:text-indigo-700 dark:text-white dark:group-hover:text-indigo-300">
+                      {deck.title}
+                    </h2>
+                    <p className="mt-1 text-sm break-words text-gray-600 dark:text-neutral-400">
+                      {deck.description}
+                    </p>
+                  </div>
+
+                  {/* Progress */}
+                  <div className="mt-auto flex flex-col gap-1.5 pt-1">
+                    <div className="h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-neutral-800">
+                      <div
+                        className={`h-full rounded-full bg-linear-to-r ${gradient} transition-all`}
+                        style={{ width: `${percent}%` }}
+                      />
+                    </div>
+                    <p
+                      className={`text-xs font-semibold ${
+                        done
+                          ? "text-emerald-600 dark:text-emerald-400"
+                          : "text-gray-500 dark:text-neutral-400"
+                      }`}
+                    >
+                      {done
+                        ? `✓ সব ${total}টা যোগ করা হয়েছে`
+                        : `${added}/${total} যোগ করা হয়েছে`}
+                    </p>
+                  </div>
                 </Link>
               </li>
             );

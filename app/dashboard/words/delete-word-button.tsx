@@ -26,7 +26,7 @@ export default function DeleteWordButton({
       disabled={pending}
       aria-label={`Remove ${term}`}
       title="Delete word"
-      className="inline-flex shrink-0 items-center justify-center rounded-full border border-white/25 p-2 text-white/70 transition hover:bg-white/15 hover:text-white active:scale-95 disabled:opacity-50 sm:p-2.5"
+      className="inline-flex shrink-0 items-center justify-center rounded-full border border-white/25 p-2.5 text-white/70 transition hover:bg-white/15 hover:text-white active:scale-95 disabled:opacity-50 sm:p-3"
     >
       {pending ? (
         <span className="text-xs">...</span>

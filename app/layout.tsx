@@ -14,8 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Vocab App",
-  description: "Learn vocabulary with spaced repetition",
+  title: "Vocab App — মজায় মজায় ইংরেজি শেখো",
+  description:
+    "রঙিন কার্ড, ধাপে ধাপে মনে রাখার ফ্লো আর স্পেসড রিপিটিশন দিয়ে ইংরেজি শব্দ ও বাক্য শেখো।",
 };
 
 export default function RootLayout({
@@ -48,7 +49,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-full flex flex-col bg-white text-gray-900 transition-colors duration-150 dark:bg-[#0a0a0a] dark:text-[#f3f4f6]">
+      <body className="flex min-h-full flex-col text-gray-900 transition-colors duration-150 dark:text-[#f3f4f6]">
         <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>

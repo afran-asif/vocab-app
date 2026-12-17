@@ -36,14 +36,19 @@ export default async function WordsPage({
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Header row: title and add button */}
+      {/* Header row: title + count + add button */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-bold tracking-tight text-gray-900 dark:text-white sm:text-2xl">
-          আমার শব্দ ও বাক্য ({words.length})
-        </h1>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <h1 className="text-xl font-black tracking-tight text-gray-900 sm:text-2xl dark:text-white">
+            আমার শব্দ ও বাক্য
+          </h1>
+          <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-extrabold text-indigo-700 sm:text-sm dark:bg-indigo-950/60 dark:text-indigo-300">
+            {words.length} টি
+          </span>
+        </div>
         <Link
           href="/dashboard/words/new"
-          className="inline-flex items-center rounded-lg bg-black px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200 sm:text-sm"
+          className="inline-flex min-h-10 items-center rounded-full bg-linear-to-r from-indigo-600 to-violet-600 px-4 py-2 text-xs font-bold text-white shadow-md shadow-indigo-500/25 transition hover:from-indigo-500 hover:to-violet-500 active:scale-95 sm:text-sm"
         >
           + নতুন শব্দ
         </Link>
@@ -51,15 +56,20 @@ export default async function WordsPage({
 
       {/* Search form */}
       <form action="/dashboard/words" className="flex gap-2">
-        <input
-          name="q"
-          defaultValue={query}
-          placeholder="শব্দ বা অর্থ খোঁজো"
-          className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm text-gray-900 placeholder:text-gray-400 transition focus:border-black focus:outline-hidden dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:placeholder:text-neutral-500 dark:focus:border-white"
-        />
+        <div className="relative min-w-0 flex-1">
+          <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-sm text-gray-400">
+            🔍
+          </span>
+          <input
+            name="q"
+            defaultValue={query}
+            placeholder="শব্দ বা অর্থ খোঁজো"
+            className="min-h-12 w-full rounded-2xl border-2 border-indigo-100 bg-white/90 py-2 pr-4 pl-10 text-base text-gray-900 shadow-xs placeholder:text-gray-400 transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 focus:outline-hidden sm:min-h-11 sm:text-sm dark:border-neutral-800 dark:bg-neutral-900/80 dark:text-neutral-100 dark:placeholder:text-neutral-500 dark:focus:border-indigo-500 dark:focus:ring-indigo-950"
+          />
+        </div>
         <button
           type="submit"
-          className="shrink-0 rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 active:scale-95 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
+          className="min-h-12 shrink-0 rounded-2xl bg-linear-to-r from-indigo-600 to-violet-600 px-4 text-sm font-bold text-white shadow-md shadow-indigo-500/20 transition hover:from-indigo-500 hover:to-violet-500 active:scale-95 sm:min-h-11"
         >
           Search
         </button>
@@ -67,12 +77,28 @@ export default async function WordsPage({
 
       {/* Word boxes — one per row, deep colours, big and playful */}
       {words.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-gray-300 py-12 text-center dark:border-neutral-800">
-          <p className="text-sm text-gray-600 dark:text-neutral-400">
+        <div className="flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-indigo-200 bg-white/70 px-4 py-12 text-center dark:border-indigo-900/60 dark:bg-neutral-900/50">
+          <span className="text-4xl">{query ? "🔍" : "🌱"}</span>
+          <p className="text-sm font-semibold text-gray-700 sm:text-base dark:text-neutral-300">
             {query
               ? `"${query}" এর সাথে মিলে এমন কোনো শব্দ পাওয়া যায়নি।`
-              : "এখনো কোনো শব্দ নেই। প্রথম শব্দটা যোগ করো।"}
+              : "এখনো কোনো শব্দ নেই। প্রথম শব্দটা যোগ করো!"}
           </p>
+          {query ? (
+            <Link
+              href="/dashboard/words"
+              className="text-sm font-bold text-indigo-600 underline underline-offset-2 hover:text-indigo-500 dark:text-indigo-300"
+            >
+              সব শব্দ দেখো
+            </Link>
+          ) : (
+            <Link
+              href="/dashboard/words/new"
+              className="inline-flex min-h-10 items-center rounded-full bg-linear-to-r from-indigo-600 to-violet-600 px-5 py-2 text-sm font-bold text-white shadow-md shadow-indigo-500/25 transition hover:from-indigo-500 hover:to-violet-500 active:scale-95"
+            >
+              + শব্দ যোগ করো
+            </Link>
+          )}
         </div>
       ) : (
         <ul className="flex flex-col gap-4 sm:gap-5">
@@ -83,30 +109,34 @@ export default async function WordsPage({
             return (
               <li
                 key={word.id}
-                className={`relative flex flex-col gap-4 rounded-2xl p-5 shadow-md transition hover:-translate-y-0.5 hover:shadow-xl sm:gap-5 sm:rounded-3xl sm:p-8 ${
+                className={`group relative isolate flex flex-col gap-4 overflow-hidden rounded-3xl p-4 shadow-lg shadow-black/5 transition duration-200 hover:-translate-y-0.5 hover:shadow-xl active:scale-[0.99] min-[400px]:p-5 sm:gap-5 sm:p-8 ${
                   wordColors[index % wordColors.length]
                 }`}
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-start gap-3 sm:gap-5">
-                    {/* Playful first-letter badge */}
-                    <span className="flex h-12 w-12 shrink-0 select-none items-center justify-center rounded-full bg-white/20 text-xl font-extrabold text-white sm:h-16 sm:w-16 sm:text-3xl">
-                      {word.term.trim().charAt(0).toUpperCase()}
-                    </span>
+                {/* Playful background bubbles */}
+                <span className="pointer-events-none absolute -top-12 -right-10 -z-10 h-36 w-36 rounded-full bg-white/10" />
+                <span className="pointer-events-none absolute -bottom-14 -left-10 -z-10 h-32 w-32 rounded-full bg-black/10" />
 
-                    <div className="min-w-0">
-                      <h2 className="text-2xl font-extrabold leading-tight break-words text-white sm:text-4xl">
-                        {word.term}
-                      </h2>
-                      {bangla && (
-                        <p className="mt-1 text-base font-semibold text-white/95 sm:mt-2 sm:text-2xl">
-                          {bangla}
-                        </p>
-                      )}
-                    </div>
+                {/* Mobile: badge + actions on row 1, full-width word on row 2.
+                    sm+: badge, word and actions all on one row. */}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-3 sm:flex-nowrap sm:items-start sm:gap-x-5">
+                  {/* Playful first-letter badge */}
+                  <span className="order-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/20 text-lg font-extrabold text-white ring-2 ring-white/30 select-none sm:h-16 sm:w-16 sm:text-3xl">
+                    {word.term.trim().charAt(0).toUpperCase()}
+                  </span>
+
+                  <div className="order-3 w-full min-w-0 sm:order-2 sm:w-auto sm:flex-1">
+                    <h2 className="text-2xl leading-tight font-extrabold break-words text-white sm:text-4xl">
+                      {word.term}
+                    </h2>
+                    {bangla && (
+                      <p className="mt-1 text-base font-semibold text-white/95 sm:mt-2 sm:text-2xl">
+                        {bangla}
+                      </p>
+                    )}
                   </div>
 
-                  <div className="relative z-10 flex shrink-0 items-center gap-1.5 sm:gap-2">
+                  <div className="relative z-10 order-2 ml-auto flex shrink-0 items-center gap-1.5 sm:order-3 sm:ml-0 sm:gap-2">
                     <SpeakButton text={word.term} variant="large" />
                     <DeleteWordButton wordId={word.id} term={word.term} />
                   </div>
@@ -114,16 +144,21 @@ export default async function WordsPage({
 
                 {/* Example sentence */}
                 {word.example && (
-                  <p className="rounded-xl bg-white/15 px-4 py-3 text-sm italic text-white/90 sm:rounded-2xl sm:px-5 sm:py-4 sm:text-lg">
+                  <p className="rounded-2xl bg-white/15 px-4 py-3 text-[15px] leading-relaxed break-words text-white/95 italic sm:px-5 sm:py-4 sm:text-lg">
                     &ldquo;{word.example}&rdquo;
                   </p>
                 )}
+
+                {/* Subtle cue that the whole card can be tapped */}
+                <span className="pointer-events-none relative z-10 self-end rounded-full bg-white/20 px-3.5 py-1 text-xs font-bold text-white transition group-hover:bg-white/30 sm:text-sm">
+                  শিখো →
+                </span>
 
                 {/* Clicking anywhere on the card opens the memorise view */}
                 <Link
                   href={`/dashboard/words/${word.id}`}
                   aria-label={`${word.term} — মনে রাখার পেজ`}
-                  className="absolute inset-0 rounded-2xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:rounded-3xl"
+                  className="absolute inset-0 rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                 />
               </li>
             );

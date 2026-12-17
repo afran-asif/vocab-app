@@ -28,16 +28,21 @@ export default async function ReviewPage() {
 
   if (dueWords.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-4 py-16 text-center">
-        <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+      <div className="relative isolate flex flex-col items-center gap-4 overflow-hidden rounded-3xl border border-indigo-100 bg-linear-to-br from-indigo-50 via-white to-fuchsia-50 px-4 py-12 text-center shadow-sm sm:px-6 sm:py-16 dark:border-indigo-900/50 dark:from-indigo-950/40 dark:via-neutral-900/60 dark:to-fuchsia-950/30">
+        <span className="pointer-events-none absolute -top-12 -right-10 -z-10 h-36 w-36 rounded-full bg-indigo-400/15 blur-2xl" />
+        <span className="pointer-events-none absolute -bottom-12 -left-10 -z-10 h-36 w-36 rounded-full bg-fuchsia-400/15 blur-2xl" />
+        <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-linear-to-br from-sky-400 via-indigo-500 to-violet-600 text-3xl shadow-lg shadow-indigo-500/25">
+          🌤️
+        </span>
+        <h1 className="text-xl font-black tracking-tight break-words text-gray-900 sm:text-2xl dark:text-white">
           এখন review করার মতো কিছু নেই
         </h1>
-        <p className="text-gray-600 dark:text-neutral-400">
+        <p className="text-sm text-gray-600 sm:text-base dark:text-neutral-400">
           নতুন শব্দ যোগ করো, অথবা কাল আবার এসো।
         </p>
         <Link
           href="/dashboard/words/new"
-          className="rounded-lg bg-black px-5 py-2.5 font-medium text-white shadow-xs transition hover:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-neutral-200"
+          className="inline-flex min-h-11 items-center rounded-full bg-linear-to-r from-indigo-600 to-violet-600 px-6 py-2.5 font-bold text-white shadow-md shadow-indigo-500/25 transition hover:from-indigo-500 hover:to-violet-500 active:scale-95"
         >
           শব্দ যোগ করো
         </Link>
