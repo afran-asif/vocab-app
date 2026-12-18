@@ -23,7 +23,7 @@ export function WordCard({
 }: {
   word: DeckWordData;
   deckSlug: string;
-  kind: "WORDS" | "SENTENCES";
+  kind: "WORDS" | "SENTENCES" | "PATTERNS";
   alreadyAdded: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -33,10 +33,12 @@ export function WordCard({
   const [added, setAdded] = useState(alreadyAdded);
   const [error, setError] = useState("");
 
+  const isWords = kind === "WORDS";
   const isSentences = kind === "SENTENCES";
-  const hasDetails = isSentences
-    ? Boolean(details.meaningBn || details.meaning)
-    : Boolean(details.meaning && details.meaningBn);
+  const isPatterns = kind === "PATTERNS";
+  const hasDetails = isWords
+    ? Boolean(details.meaning && details.meaningBn)
+    : Boolean(details.meaningBn || details.meaning);
 
   // Keep the card in sync when a bulk "add all" updates the server page.
   useEffect(() => {
@@ -47,7 +49,7 @@ export function WordCard({
     const next = !open;
     setOpen(next);
     // Trigger generation if opening and no details yet (word decks only)
-    if (next && !hasDetails && !generating && !isSentences) {
+    if (next && !hasDetails && !generating && isWords) {
       startGenerate(async () => {
         try {
           const updated = await generateDeckWordDetails(word.id);
@@ -82,7 +84,9 @@ export function WordCard({
           <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-indigo-100 to-violet-100 text-sm font-extrabold text-indigo-700 select-none dark:from-indigo-950/70 dark:to-violet-950/70 dark:text-indigo-300">
             {isSentences
               ? "💬"
-              : details.term.trim().charAt(0).toUpperCase()}
+              : isPatterns
+                ? "🧩"
+                : details.term.trim().charAt(0).toUpperCase()}
           </span>
 
           <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -90,12 +94,12 @@ export function WordCard({
               <span className="text-base font-bold break-words text-gray-900 dark:text-white">
                 {details.term}
               </span>
-              {!isSentences && details.pronunciation && (
+              {isWords && details.pronunciation && (
                 <span className="text-xs text-gray-500 dark:text-neutral-400">
                   /{details.pronunciation}/
                 </span>
               )}
-              {!isSentences && details.partOfSpeech && (
+              {isWords && details.partOfSpeech && (
                 <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300">
                   {details.partOfSpeech}
                 </span>
@@ -158,11 +162,13 @@ export function WordCard({
               )}
               {!isSentences && details.example && (
                 <p className="text-gray-500 dark:text-neutral-500">
-                  <span className="font-semibold not-italic text-gray-500 dark:text-neutral-400">বাক্য: </span>
+                  <span className="font-semibold not-italic text-gray-500 dark:text-neutral-400">
+                    {isPatterns ? "উদাহরণ: " : "বাক্য: "}
+                  </span>
                   <span className="italic">&ldquo;{details.example}&rdquo;</span>
                 </p>
               )}
-              {!isSentences && details.pronunciation && (
+              {isWords && details.pronunciation && (
                 <p className="text-gray-400 dark:text-neutral-500">
                   <span className="font-semibold text-gray-500 dark:text-neutral-400">উচ্চারণ: </span>
                   {details.pronunciation}

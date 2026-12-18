@@ -33,7 +33,13 @@ export async function createDeck(
   const title = String(formData.get("title") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim();
   const level = String(formData.get("level") ?? "").trim();
-  const kind = formData.get("kind") === "SENTENCES" ? "SENTENCES" : "WORDS";
+  const kindRaw = String(formData.get("kind") ?? "");
+  const kind =
+    kindRaw === "SENTENCES"
+      ? "SENTENCES"
+      : kindRaw === "PATTERNS"
+        ? "PATTERNS"
+        : "WORDS";
   const slug = slugify(title);
 
   if (!title || !description) return { error: "Title আর description দুটোই লাগবে" };
@@ -77,14 +83,16 @@ export async function bulkAddDeckWords(
 
   // Deduplicate and validate
   const isSentenceDeck = deck.kind === "SENTENCES";
+  const isTextDeck = deck.kind !== "WORDS";
   const cleanMap = new Map<string, DeckWordInput>();
   for (const input of wordInputs) {
     const raw = input.term?.trim();
     if (!raw) continue;
 
-    if (isSentenceDeck) {
-      // Sentences keep their original casing and punctuation.
+    if (isTextDeck) {
+      // Sentences and patterns keep their original casing and punctuation.
       // Dedupe case-insensitively (map key is lowercase, stored term is original).
+      // Patterns may also carry a sample sentence in `example`.
       if (raw.length > 500) continue;
       const key = raw.toLowerCase();
       if (cleanMap.has(key)) continue;
@@ -92,7 +100,7 @@ export async function bulkAddDeckWords(
         term: raw,
         meaning: input.meaning?.trim() || null,
         meaningBn: input.meaningBn?.trim() || null,
-        example: null,
+        example: isSentenceDeck ? null : input.example?.trim() || null,
         partOfSpeech: null,
         pronunciation: null,
       });

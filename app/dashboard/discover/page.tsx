@@ -14,8 +14,46 @@ const deckGradients = [
 
 const tabBase =
   "whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition active:scale-95";
-const tabActive = `${tabBase} bg-linear-to-r from-indigo-600 to-violet-600 text-white shadow-sm`;
+const tabActive = `${tabBase} bg-linear-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25`;
 const tabInactive = `${tabBase} text-gray-600 hover:bg-indigo-50 hover:text-indigo-700 dark:text-neutral-300 dark:hover:bg-indigo-950/50 dark:hover:text-indigo-200`;
+
+type DeckKindKey = "WORDS" | "SENTENCES" | "PATTERNS";
+
+const kindMeta: Record<
+  DeckKindKey,
+  {
+    icon: string;
+    tile: string;
+    deckIcon: string;
+    description: string;
+    empty: string;
+  }
+> = {
+  WORDS: {
+    icon: "🧭",
+    tile: "from-sky-400 via-indigo-500 to-violet-600",
+    deckIcon: "📘",
+    description:
+      "তৈরি করা শব্দের প্যাক থেকে এক ক্লিকে নিজের তালিকায় শব্দ যোগ করো।",
+    empty: "এখনো কোনো প্যাক নেই।",
+  },
+  SENTENCES: {
+    icon: "💬",
+    tile: "from-emerald-400 via-teal-500 to-cyan-600",
+    deckIcon: "💬",
+    description:
+      "দৈনন্দিন ব্যবহারের গুরুত্বপূর্ণ বাক্য — এক ক্লিকেই নিজের তালিকায় যোগ করো।",
+    empty: "এখনো কোনো বাক্যের প্যাক নেই।",
+  },
+  PATTERNS: {
+    icon: "🧩",
+    tile: "from-amber-400 via-orange-500 to-rose-500",
+    deckIcon: "🧩",
+    description:
+      "বাক্য গঠনের ছাঁচ/প্যাটার্ন শেখো — ___ জায়গায় শব্দ বসিয়ে হাজারো বাক্য বলো।",
+    empty: "এখনো কোনো প্যাটার্নের প্যাক নেই।",
+  },
+};
 
 export default async function DiscoverPage({
   searchParams,
@@ -26,8 +64,15 @@ export default async function DiscoverPage({
   if (!session?.user) redirect("/login");
 
   const { kind } = await searchParams;
-  const isSentences = kind === "sentences";
-  const activeKind = isSentences ? "SENTENCES" : "WORDS";
+  const activeKind: DeckKindKey =
+    kind === "sentences"
+      ? "SENTENCES"
+      : kind === "patterns"
+        ? "PATTERNS"
+        : "WORDS";
+  const meta = kindMeta[activeKind];
+  const isSentences = activeKind === "SENTENCES";
+  const isPatterns = activeKind === "PATTERNS";
 
   const [decks, myWords] = await Promise.all([
     prisma.deck.findMany({
@@ -46,41 +91,45 @@ export default async function DiscoverPage({
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-start gap-3">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-sky-500 via-indigo-500 to-violet-600 text-2xl shadow-md shadow-indigo-500/25">
-          {isSentences ? "💬" : "🧭"}
+        <span
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br ${meta.tile} text-2xl shadow-md shadow-indigo-500/25`}
+        >
+          {meta.icon}
         </span>
         <div>
           <h1 className="text-2xl font-black tracking-tight">Discover</h1>
           <p className="mt-1 text-sm text-gray-600 dark:text-neutral-400">
-            {isSentences
-              ? "দৈনন্দিন ব্যবহারের গুরুত্বপূর্ণ বাক্য — এক ক্লিকে নিজের তালিকায় যোগ করো।"
-              : "তৈরি করা শব্দের প্যাক থেকে এক ক্লিকে নিজের তালিকায় শব্দ যোগ করো।"}
+            {meta.description}
           </p>
         </div>
       </div>
 
-      <div className="inline-flex w-fit gap-1 rounded-full border border-indigo-100 bg-white/80 p-1 shadow-xs dark:border-neutral-800 dark:bg-neutral-900/70">
+      <div className="inline-flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-indigo-100 bg-white/80 p-1 shadow-xs [scrollbar-width:none] dark:border-neutral-800 dark:bg-neutral-900/70">
         <Link
           href="/dashboard/discover"
-          className={isSentences ? tabInactive : tabActive}
+          className={activeKind === "WORDS" ? tabActive : tabInactive}
         >
-          শব্দ
+          📘 শব্দ
         </Link>
         <Link
           href="/dashboard/discover?kind=sentences"
           className={isSentences ? tabActive : tabInactive}
         >
-          বাক্য
+          💬 বাক্য
+        </Link>
+        <Link
+          href="/dashboard/discover?kind=patterns"
+          className={isPatterns ? tabActive : tabInactive}
+        >
+          🧩 প্যাটার্ন
         </Link>
       </div>
 
       {decks.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-indigo-200 bg-white/70 px-4 py-12 text-center dark:border-indigo-900/60 dark:bg-neutral-900/50">
-          <span className="text-4xl">📦</span>
+          <span className="text-4xl">{meta.icon}</span>
           <p className="text-sm font-semibold text-gray-700 sm:text-base dark:text-neutral-300">
-            {isSentences
-              ? "এখনো কোনো বাক্যের প্যাক নেই।"
-              : "এখনো কোনো প্যাক নেই।"}
+            {meta.empty}
           </p>
         </div>
       ) : (
@@ -104,7 +153,7 @@ export default async function DiscoverPage({
                     <span
                       className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br ${gradient} text-xl text-white shadow-md`}
                     >
-                      {isSentences ? "💬" : "📘"}
+                      {meta.deckIcon}
                     </span>
                     {deck.level && (
                       <span className="rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-bold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">

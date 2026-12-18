@@ -22,6 +22,7 @@ enum ReviewRating {
 enum DeckKind {
   WORDS
   SENTENCES
+  PATTERNS
 }
 
 model User {
@@ -33,8 +34,9 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  words   Word[]
-  reviews ReviewLog[]
+  words     Word[]
+  reviews   ReviewLog[]
+  dailySets DailySet[]
 }
 
 model Word {
@@ -49,6 +51,7 @@ model Word {
   partOfSpeech  String?
   pronunciation String?
   tags          String[] @default([])
+  kind          DeckKind @default(WORDS)
 
   ease           Float     @default(2.5)
   interval       Int       @default(0)
@@ -60,6 +63,7 @@ model Word {
   updatedAt DateTime @updatedAt
 
   reviewLogs ReviewLog[]
+  dailyItems DailySetItem[]
 
   @@unique([userId, term])
   @@index([userId, dueAt])
@@ -116,4 +120,38 @@ model DeckWord {
   @@unique([deckId, term])
   @@index([deckId])
   @@index([deckId, category])
+}
+
+// One day's "Daily 10": 10 freshly unlocked words for a user on a Dhaka calendar day.
+model DailySet {
+  id          String    @id @default(cuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dayNumber   Int
+  dateKey     String // YYYY-MM-DD in Asia/Dhaka
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  items DailySetItem[]
+
+  @@unique([userId, dayNumber])
+  @@unique([userId, dateKey])
+  @@index([userId, completedAt])
+}
+
+// One word inside a DailySet. A snapshot `term` stays even if the word is deleted.
+model DailySetItem {
+  id        String    @id @default(cuid())
+  setId     String
+  set       DailySet  @relation(fields: [setId], references: [id], onDelete: Cascade)
+  wordId    String?
+  word      Word?     @relation(fields: [wordId], references: [id], onDelete: SetNull)
+  position  Int
+  term      String
+  doneAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@unique([setId, position])
+  @@unique([setId, wordId])
+  @@index([wordId])
 }

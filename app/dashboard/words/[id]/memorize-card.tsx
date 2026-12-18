@@ -1,8 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import SpeakButton from "@/components/SpeakButton";
+import {
+  completeDailyItem,
+  type DailyCompleteResult,
+} from "@/app/dashboard/daily/actions";
+
+type DailyInfo = {
+  itemId: string;
+  // Next pending daily word (with ?daily=1), or null when this is the last one.
+  nextHref: string | null;
+  remaining: number;
+};
 
 type Props = {
   term: string;
@@ -14,6 +25,7 @@ type Props = {
   tags: string[];
   colorClass: string;
   distractors: string[];
+  daily?: DailyInfo | null;
 };
 
 type Step = "see" | "meaning" | "example" | "recall";
@@ -48,8 +60,18 @@ export default function MemorizeFlow({
   tags,
   colorClass,
   distractors,
+  daily = null,
 }: Props) {
   const isSentence = /\s/.test(term.trim()) || /[.?!]$/.test(term.trim());
+
+  // Keep the initial daily info for this word's lifetime, even if the server
+  // re-renders the page after the item is marked done.
+  const [dailyInfo] = useState<DailyInfo | null>(daily);
+  const [dailyResult, setDailyResult] = useState<DailyCompleteResult | null>(
+    null,
+  );
+  const [dailyPending, startDaily] = useTransition();
+  const dailySent = useRef(false);
 
   // Build the step list for this particular word.
   const steps: Step[] = ["see", "meaning"];
@@ -63,11 +85,34 @@ export default function MemorizeFlow({
   const [checked, setChecked] = useState(false);
 
   // Sentence-pack entries keep their Bangla in `meaning`.
-  const bangla = meaningBn || meaning;
+  const bangla = meaningBn || meaning || "অর্থ এখনো তৈরি হয়নি";
   const english = meaningBn ? meaning : null;
 
   const step = steps[stepIndex] as Step | undefined;
   const isDone = stepIndex >= steps.length;
+
+  function submitDaily() {
+    if (!dailyInfo || dailySent.current) return;
+    dailySent.current = true;
+    startDaily(async () => {
+      try {
+        const result = await completeDailyItem(dailyInfo.itemId);
+        setDailyResult(result);
+        if (!result.ok) dailySent.current = false;
+      } catch {
+        dailySent.current = false;
+        setDailyResult({ ok: false });
+      }
+    });
+  }
+
+  // Finishing the last step = this daily word is done. Mark it on the server.
+  useEffect(() => {
+    if (isDone && dailyInfo && !dailySent.current) {
+      submitDaily();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isDone, dailyInfo]);
 
   // Deterministic option order (no hydration mismatch).
   const optionWords = (() => {
@@ -330,20 +375,91 @@ export default function MemorizeFlow({
       {/* Done */}
       {isDone && (
         <div className="flex flex-col items-center gap-4 text-center">
-          <span className="text-5xl">🎉</span>
+          <span className="text-5xl">
+            {dailyInfo && dailyResult?.ok && dailyResult.dayCompleted
+              ? "🏆"
+              : "🎉"}
+          </span>
           <h2 className="text-2xl font-extrabold break-words sm:text-3xl">
             {term}
           </h2>
           <p className="text-sm text-white/85 sm:text-base">
             তুমি {steps.length} ধাপে শব্দটা মনে করলে!
           </p>
+
+          {dailyInfo && (
+            <div className="flex w-full max-w-md flex-col items-center gap-2">
+              {dailyResult?.ok ? (
+                <div className="flex w-full flex-col items-center gap-1.5 rounded-2xl bg-white/15 px-4 py-3">
+                  <p className="text-sm font-bold sm:text-base">
+                    ✓ আজকের ১০ শব্দের তালিকায় যোগ হয়েছে
+                  </p>
+                  {dailyResult.dayCompleted ? (
+                    <p className="text-sm font-bold text-emerald-100 sm:text-base">
+                      🎉 আজকের ১০টা শেষ! ট্র্যাকারে আজকের ঘর সবুজ হয়ে গেছে ✅
+                    </p>
+                  ) : (
+                    <p className="text-xs text-white/85 sm:text-sm">
+                      আর {dailyResult.remaining} টি বাকি — চালিয়ে যাও!
+                    </p>
+                  )}
+                </div>
+              ) : dailyResult && !dailyResult.ok ? (
+                <div className="flex w-full flex-col items-center gap-2 rounded-2xl bg-white/15 px-4 py-3">
+                  <p className="text-sm font-semibold sm:text-base">
+                    ⚠️ সেভ করা যায়নি — আবার চেষ্টা করো
+                  </p>
+                  <button
+                    type="button"
+                    onClick={submitDaily}
+                    disabled={dailyPending}
+                    className={`${nextBtn} disabled:opacity-60`}
+                  >
+                    আবার চেষ্টা করো
+                  </button>
+                </div>
+              ) : (
+                <p className="text-xs text-white/80 sm:text-sm">
+                  ⏳ আজকের তালিকায় যোগ হচ্ছে…
+                </p>
+              )}
+            </div>
+          )}
+
           <div className="flex flex-wrap justify-center gap-2">
-            <button type="button" onClick={restart} className={ghostBtn}>
-              আবার শুরু করো
-            </button>
-            <Link href="/dashboard/review" className={nextBtn}>
-              Review শুরু করো →
-            </Link>
+            {dailyInfo ? (
+              <>
+                {dailyResult?.ok ? (
+                  <Link
+                    href={dailyInfo.nextHref ?? "/dashboard/daily"}
+                    className={nextBtn}
+                  >
+                    {dailyInfo.nextHref
+                      ? "পরের শব্দ →"
+                      : "🎯 আজকের ১০ শব্দ দেখো"}
+                  </Link>
+                ) : dailyResult && !dailyResult.ok ? null : (
+                  <span className={`${nextBtn} opacity-70`}>
+                    ⏳ সেভ হচ্ছে…
+                  </span>
+                )}
+                <button type="button" onClick={restart} className={ghostBtn}>
+                  আবার প্র্যাকটিস করো
+                </button>
+                <Link href="/dashboard/daily" className={ghostBtn}>
+                  ← আজকের ১০ শব্দ
+                </Link>
+              </>
+            ) : (
+              <>
+                <button type="button" onClick={restart} className={ghostBtn}>
+                  আবার শুরু করো
+                </button>
+                <Link href="/dashboard/review" className={nextBtn}>
+                  Review শুরু করো →
+                </Link>
+              </>
+            )}
           </div>
         </div>
       )}

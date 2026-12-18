@@ -26,12 +26,20 @@ export default async function DeckPage({
 
   if (!deck) notFound();
 
+  const isWords = deck.kind === "WORDS";
   const isSentences = deck.kind === "SENTENCES";
-  const unit = isSentences ? "বাক্য" : "শব্দ";
-  // Sentences keep their authored order (cuid is time-ordered); words stay alphabetical.
-  const words = isSentences
-    ? [...deck.words].sort((a, b) => a.id.localeCompare(b.id))
-    : deck.words;
+  const isPatterns = deck.kind === "PATTERNS";
+  const unit = isSentences ? "বাক্য" : isPatterns ? "প্যাটার্ন" : "শব্দ";
+  // Sentences and patterns keep their authored order (cuid is time-ordered);
+  // words stay alphabetical.
+  const words = isWords
+    ? deck.words
+    : [...deck.words].sort((a, b) => a.id.localeCompare(b.id));
+  const backHref = isSentences
+    ? "/dashboard/discover?kind=sentences"
+    : isPatterns
+      ? "/dashboard/discover?kind=patterns"
+      : "/dashboard/discover";
   const have = new Set(myWords.map((word) => word.term.toLowerCase()));
   const remaining = words.filter((word) => !have.has(word.term.toLowerCase()));
   const generatedCount = words.filter((w) => w.meaning && w.meaningBn).length;
@@ -40,7 +48,7 @@ export default async function DeckPage({
     <div className="flex flex-col gap-5 sm:gap-6">
       <div className="flex items-center justify-between gap-3">
         <Link
-          href={isSentences ? "/dashboard/discover?kind=sentences" : "/dashboard/discover"}
+          href={backHref}
           className="inline-flex items-center gap-1 rounded-full border border-indigo-100 bg-white/80 px-3.5 py-1.5 text-sm font-semibold text-indigo-700 shadow-xs transition hover:bg-indigo-50 active:scale-95 dark:border-indigo-900/60 dark:bg-neutral-900/70 dark:text-indigo-300 dark:hover:bg-indigo-950/50"
         >
           ← সব প্যাক
@@ -62,7 +70,7 @@ export default async function DeckPage({
             </p>
             <p className="mt-1 text-xs text-gray-500 dark:text-neutral-500">
               {words.length}টি {unit}
-              {!isSentences && generatedCount < words.length && (
+              {isWords && generatedCount < words.length && (
                 <> · {words.length - generatedCount}টির details এখনো তৈরি হয়নি (click করলে হবে)</>
               )}
             </p>
@@ -87,7 +95,7 @@ export default async function DeckPage({
             key={word.id}
             word={word}
             deckSlug={deck.slug}
-            kind={isSentences ? "SENTENCES" : "WORDS"}
+            kind={deck.kind}
             alreadyAdded={have.has(word.term.toLowerCase())}
           />
         ))}

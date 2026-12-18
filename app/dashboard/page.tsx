@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { dateKeyInTz } from "@/lib/daily-utils";
 import { calcStreak } from "@/lib/streak";
 
 export default async function DashboardPage() {
@@ -9,6 +10,7 @@ export default async function DashboardPage() {
 
   const userId = session.user.id;
   const now = new Date();
+  const todayKey = dateKeyInTz(now);
 
   const startOfDay = new Date(now);
   startOfDay.setHours(0, 0, 0, 0);
@@ -16,9 +18,25 @@ export default async function DashboardPage() {
   const streakSince = new Date(now);
   streakSince.setDate(streakSince.getDate() - 90);
 
-  const [total, due, reviewedToday, recentLogs] = await Promise.all([
-    prisma.word.count({ where: { userId } }),
-    prisma.word.count({ where: { userId, dueAt: { lte: now } } }),
+  const [
+    kindCounts,
+    kindDueCounts,
+    reviewedToday,
+    recentLogs,
+    dailyToday,
+    greenDays,
+    pendingDaily,
+  ] = await Promise.all([
+    prisma.word.groupBy({
+      by: ["kind"],
+      where: { userId },
+      _count: { _all: true },
+    }),
+    prisma.word.groupBy({
+      by: ["kind"],
+      where: { userId, dueAt: { lte: now } },
+      _count: { _all: true },
+    }),
     prisma.reviewLog.count({
       where: { userId, reviewedAt: { gte: startOfDay } },
     }),
@@ -26,26 +44,115 @@ export default async function DashboardPage() {
       where: { userId, reviewedAt: { gte: streakSince } },
       select: { reviewedAt: true },
     }),
+    prisma.dailySet.findUnique({
+      where: { userId_dateKey: { userId, dateKey: todayKey } },
+      select: { completedAt: true, items: { select: { doneAt: true } } },
+    }),
+    prisma.dailySet.count({
+      where: { userId, completedAt: { not: null } },
+    }),
+    prisma.dailySet.findFirst({
+      where: { userId, completedAt: null },
+      orderBy: { dayNumber: "desc" },
+      select: { items: { select: { doneAt: true } } },
+    }),
   ]);
+
+  const countMap = new Map(kindCounts.map((group) => [group.kind, group._count._all]));
+  const dueMap = new Map(kindDueCounts.map((group) => [group.kind, group._count._all]));
+
+  const total =
+    (countMap.get("WORDS") ?? 0) +
+    (countMap.get("SENTENCES") ?? 0) +
+    (countMap.get("PATTERNS") ?? 0);
+  const due =
+    (dueMap.get("WORDS") ?? 0) +
+    (dueMap.get("SENTENCES") ?? 0) +
+    (dueMap.get("PATTERNS") ?? 0);
 
   const streak = calcStreak(recentLogs.map((log) => log.reviewedAt), now);
 
-  const stats = [
+  const dailyTotal = dailyToday?.items.length ?? 0;
+  const dailyDone = dailyToday?.items.filter((item) => item.doneAt !== null).length ?? 0;
+  const dailyCompleted = Boolean(dailyToday?.completedAt);
+  const pendingDailyLeft =
+    pendingDaily?.items.filter((item) => item.doneAt === null).length ?? 0;
+
+  const dailyBanner = dailyCompleted
+    ? {
+        icon: "✅",
+        title: "আজকের ১০টা শেষ! ট্র্যাকারে সবুজ উঠেছে 🎉",
+        sub: `🏆 এখন পর্যন্ত মোট ${greenDays} টি সবুজ দিন`,
+        cta: "ট্র্যাকার দেখো",
+      }
+    : dailyToday
+      ? {
+          icon: "🎯",
+          title: `আজ ${dailyDone}/${dailyTotal} টি শব্দ শেখা হয়েছে`,
+          sub:
+            dailyTotal - dailyDone > 0
+              ? `আর ${dailyTotal - dailyDone} টি বাকি — চালিয়ে যাও!`
+              : "শেষ ধাপটা বাকি!",
+          cta: "চালিয়ে যাও",
+        }
+      : pendingDailyLeft > 0
+        ? {
+            icon: "⏳",
+            title: `আগের দিনের ${pendingDailyLeft} টি শব্দ বাকি`,
+            sub: "ওগুলো শেষ করলেই আজকের নতুন ১০টা আনলক হবে",
+            cta: "শেষ করো",
+          }
+        : {
+            icon: "🎯",
+            title: "আজকের ১০টা নতুন শব্দ আনলক করো",
+            sub: "প্রতিদিন ১০টা নতুন শব্দ — শেষ করলেই ট্র্যাকারে সবুজ ✓",
+            cta: "শুরু করো",
+          };
+
+  const kindCards = [
     {
-      label: "মোট শব্দ",
-      value: total,
-      icon: "📚",
-      card: "border-indigo-200/70 bg-indigo-50/80 dark:border-indigo-900/60 dark:bg-indigo-950/40",
+      key: "WORDS",
+      label: "শব্দ",
+      icon: "📘",
+      href: "/dashboard/words",
+      total: countMap.get("WORDS") ?? 0,
+      due: dueMap.get("WORDS") ?? 0,
+      card: "border-indigo-200/70 bg-indigo-50/80 hover:border-indigo-300 hover:bg-indigo-50 dark:border-indigo-900/60 dark:bg-indigo-950/40 dark:hover:border-indigo-800 dark:hover:bg-indigo-950/60",
       iconWrap: "bg-indigo-100 dark:bg-indigo-900/60",
       valueColor: "text-indigo-700 dark:text-indigo-200",
     },
     {
+      key: "SENTENCES",
+      label: "বাক্য",
+      icon: "💬",
+      href: "/dashboard/words?kind=sentences",
+      total: countMap.get("SENTENCES") ?? 0,
+      due: dueMap.get("SENTENCES") ?? 0,
+      card: "border-emerald-200/70 bg-emerald-50/80 hover:border-emerald-300 hover:bg-emerald-50 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:hover:border-emerald-800 dark:hover:bg-emerald-950/50",
+      iconWrap: "bg-emerald-100 dark:bg-emerald-900/50",
+      valueColor: "text-emerald-700 dark:text-emerald-200",
+    },
+    {
+      key: "PATTERNS",
+      label: "প্যাটার্ন",
+      icon: "🧩",
+      href: "/dashboard/words?kind=patterns",
+      total: countMap.get("PATTERNS") ?? 0,
+      due: dueMap.get("PATTERNS") ?? 0,
+      card: "border-amber-200/70 bg-amber-50/80 hover:border-amber-300 hover:bg-amber-50 dark:border-amber-900/60 dark:bg-amber-950/30 dark:hover:border-amber-800 dark:hover:bg-amber-950/50",
+      iconWrap: "bg-amber-100 dark:bg-amber-900/50",
+      valueColor: "text-amber-700 dark:text-amber-200",
+    },
+  ];
+
+  const stats = [
+    {
       label: "আজ due",
       value: due,
       icon: "⏰",
-      card: "border-amber-200/70 bg-amber-50/80 dark:border-amber-900/60 dark:bg-amber-950/30",
-      iconWrap: "bg-amber-100 dark:bg-amber-900/50",
-      valueColor: "text-amber-700 dark:text-amber-200",
+      card: "border-sky-200/70 bg-sky-50/80 dark:border-sky-900/60 dark:bg-sky-950/30",
+      iconWrap: "bg-sky-100 dark:bg-sky-900/50",
+      valueColor: "text-sky-700 dark:text-sky-200",
     },
     {
       label: "আজ review",
@@ -85,19 +192,90 @@ export default async function DashboardPage() {
         </p>
       </div>
 
-      {/* Stats — a different colour for each */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {/* Daily 10 — today's progress + green tracker entry point */}
+      <Link
+        href="/dashboard/daily"
+        className={`group relative isolate flex flex-wrap items-center gap-3 overflow-hidden rounded-3xl border-2 p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.99] sm:flex-nowrap sm:gap-4 sm:p-5 ${
+          dailyCompleted
+            ? "border-emerald-300/80 bg-linear-to-r from-emerald-100 via-green-50 to-teal-50 dark:border-emerald-800/70 dark:from-emerald-950/50 dark:via-green-950/25 dark:to-teal-950/25"
+            : "border-teal-200/80 bg-linear-to-r from-teal-50 via-emerald-50 to-cyan-50 dark:border-teal-900/60 dark:from-teal-950/40 dark:via-emerald-950/25 dark:to-cyan-950/25"
+        }`}
+      >
+        <span className="pointer-events-none absolute -top-8 -right-6 -z-10 h-24 w-24 rounded-full bg-emerald-300/15" />
+        <span
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br text-2xl shadow-md sm:h-14 sm:w-14 ${
+            dailyCompleted
+              ? "from-emerald-400 to-green-600 shadow-emerald-500/30"
+              : "from-teal-400 to-emerald-600 shadow-emerald-500/25"
+          }`}
+        >
+          {dailyBanner.icon}
+        </span>
+        <div className="min-w-0 flex-1 basis-44">
+          <p className="text-[11px] font-black tracking-widest text-emerald-700/80 uppercase dark:text-emerald-300/80">
+            প্রতিদিনের ১০ শব্দ
+          </p>
+          <p className="mt-0.5 text-sm leading-snug font-black break-words text-emerald-950 sm:text-base dark:text-emerald-100">
+            {dailyBanner.title}
+          </p>
+          <p className="mt-0.5 text-[11px] leading-snug font-semibold text-emerald-800/75 sm:text-xs dark:text-emerald-200/70">
+            {dailyBanner.sub}
+          </p>
+        </div>
+        <span className="ml-auto shrink-0 rounded-full bg-emerald-600 px-3.5 py-1.5 text-[11px] font-bold whitespace-nowrap text-white shadow-sm transition group-hover:bg-emerald-500 sm:text-xs">
+          {dailyBanner.cta} →
+        </span>
+      </Link>
+
+      {/* Collection — separate counts for words, sentences and patterns */}
+      <div className="flex flex-col gap-3">
+        <h2 className="text-sm font-black tracking-tight text-gray-700 dark:text-neutral-200">
+          🎒 তোমার সংগ্রহ{" "}
+          <span className="font-bold text-gray-400 dark:text-neutral-500">
+            · মোট {total} টি
+          </span>
+        </h2>
+        <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-3">
+          {kindCards.map((card) => (
+            <Link
+              key={card.key}
+              href={card.href}
+              className={`flex flex-col gap-1.5 rounded-2xl border p-4 shadow-xs transition active:scale-[0.98] ${card.card}`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold text-gray-600 dark:text-neutral-300">
+                  {card.label}
+                </p>
+                <span
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-base ${card.iconWrap}`}
+                >
+                  {card.icon}
+                </span>
+              </div>
+              <p className={`text-2xl font-black sm:text-3xl ${card.valueColor}`}>
+                {card.total}
+              </p>
+              <p className="text-[11px] font-semibold text-gray-500 dark:text-neutral-400">
+                {card.due > 0 ? `⏰ ${card.due} টি due` : "✓ সব review করা"}
+              </p>
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      {/* Today stats */}
+      <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
         {stats.map((stat) => (
           <div
             key={stat.label}
-            className={`rounded-2xl border p-4 shadow-xs ${stat.card}`}
+            className={`rounded-2xl border p-3 shadow-xs sm:p-4 ${stat.card}`}
           >
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-semibold text-gray-600 dark:text-neutral-300">
+              <p className="text-[11px] leading-tight font-semibold text-gray-600 sm:text-xs dark:text-neutral-300">
                 {stat.label}
               </p>
               <span
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-base ${stat.iconWrap}`}
+                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-sm sm:h-8 sm:w-8 sm:text-base ${stat.iconWrap}`}
               >
                 {stat.icon}
               </span>
@@ -140,7 +318,8 @@ export default async function DashboardPage() {
         <p className="text-sm leading-relaxed text-amber-900/90 dark:text-amber-100/90">
           {due > 0 ? (
             <>
-              আজ <b>{due}</b> টা শব্দের review বাকি — সব শেষ করলেই streak বাড়বে!
+              আজ মোট <b>{due}</b> টা কার্ডের review বাকি — শব্দ, বাক্য আর প্যাটার্নের
+              ট্যাব থেকে আলাদা আলাদাও সেরে ফেলতে পারো!
             </>
           ) : (
             <>আজকের মতো সব review শেষ! নতুন শব্দ যোগ করলে শেখা চলতে থাকবে।</>

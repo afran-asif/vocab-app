@@ -21,15 +21,17 @@ export default async function AdminDeckPage({
   });
   if (!deck) notFound();
 
+  const isWords = deck.kind === "WORDS";
   const isSentences = deck.kind === "SENTENCES";
-  const unit = isSentences ? "বাক্য" : "শব্দ";
-  const words = isSentences
-    ? [...deck.words].sort((a, b) => a.id.localeCompare(b.id))
-    : deck.words;
+  const isPatterns = deck.kind === "PATTERNS";
+  const unit = isSentences ? "বাক্য" : isPatterns ? "প্যাটার্ন" : "শব্দ";
+  const words = isWords
+    ? deck.words
+    : [...deck.words].sort((a, b) => a.id.localeCompare(b.id));
 
-  const generatedCount = isSentences
-    ? words.filter((w) => w.meaningBn || w.meaning).length
-    : words.filter((w) => w.meaning && w.meaningBn).length;
+  const generatedCount = isWords
+    ? words.filter((w) => w.meaning && w.meaningBn).length
+    : words.length;
   const pendingCount = words.length - generatedCount;
 
   return (
@@ -48,7 +50,7 @@ export default async function AdminDeckPage({
         <p className="mt-1 text-sm break-words text-gray-600 dark:text-neutral-400">
           {deck.description} · মোট {words.length}টি {unit}
         </p>
-        {!isSentences && pendingCount > 0 && (
+        {isWords && pendingCount > 0 && (
           <p className="mt-2 inline-block rounded-xl bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
             ⏳ {pendingCount}টির details এখনো generate হয়নি — user click করলে তৈরি হবে
           </p>
@@ -72,7 +74,7 @@ export default async function AdminDeckPage({
                       {word.partOfSpeech}
                     </span>
                   )}
-                  {!isSentences && !word.meaning && (
+                  {isWords && !word.meaning && (
                     <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
                       pending
                     </span>
@@ -84,6 +86,11 @@ export default async function AdminDeckPage({
                 {word.meaning && (
                   <p className="text-sm break-words text-gray-500 dark:text-neutral-400">
                     {word.meaning}
+                  </p>
+                )}
+                {isPatterns && word.example && (
+                  <p className="text-xs break-words text-gray-500 italic dark:text-neutral-400">
+                    উদাহরণ: &ldquo;{word.example}&rdquo;
                   </p>
                 )}
               </div>

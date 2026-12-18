@@ -42,7 +42,7 @@ function parseJsonToWords(rawContent: string, isSentences = false): ParsedItem[]
 
   function handleObject(obj: Record<string, unknown>) {
     const termKeys = isSentences
-      ? ["term", "sentence", "text", "word", "name", "vocabulary", "vocab"]
+      ? ["term", "pattern", "sentence", "text", "word", "name", "vocabulary", "vocab"]
       : ["term", "word", "name", "vocabulary", "vocab"];
     const rawTerm = getField(obj, termKeys);
     if (!rawTerm) return;
@@ -242,10 +242,12 @@ export default function AddWordsForm({
   kind = "WORDS",
 }: {
   deckSlug: string;
-  kind?: "WORDS" | "SENTENCES";
+  kind?: "WORDS" | "SENTENCES" | "PATTERNS";
 }) {
   const isSentences = kind === "SENTENCES";
-  const unit = isSentences ? "বাক্য" : "শব্দ";
+  const isPatterns = kind === "PATTERNS";
+  const isText = isSentences || isPatterns;
+  const unit = isSentences ? "বাক্য" : isPatterns ? "প্যাটার্ন" : "শব্দ";
   const [activeTab, setActiveTab] = useState<"file" | "text">("file");
   const [text, setText] = useState("");
   const [running, setRunning] = useState(false);
@@ -278,26 +280,30 @@ export default function AddWordsForm({
       const lowerName = file.name.toLowerCase();
 
       if (lowerName.endsWith(".json")) {
-        parsed = parseJsonToWords(content, isSentences);
+        parsed = parseJsonToWords(content, isText);
         if (parsed.length === 0) {
           setFileError(
             isSentences
               ? "JSON ফাইল থেকে কোনো বাক্য খুঁজে পাওয়া যায়নি। array বা term/sentence ফিল্ড আছে কিনা দেখুন।"
-              : "JSON ফাইল থেকে কোনো ইংরেজি শব্দ খুঁজে পাওয়া যায়নি। নিশ্চিত করুন ফাইলটিতে array বা term/word ফিল্ড রয়েছে।",
+              : isPatterns
+                ? "JSON ফাইল থেকে কোনো প্যাটার্ন খুঁজে পাওয়া যায়নি। array বা term/pattern ফিল্ড আছে কিনা দেখুন।"
+                : "JSON ফাইল থেকে কোনো ইংরেজি শব্দ খুঁজে পাওয়া যায়নি। নিশ্চিত করুন ফাইলটিতে array বা term/word ফিল্ড রয়েছে।",
           );
         }
       } else if (lowerName.endsWith(".csv")) {
-        parsed = parseCsvToWords(content, isSentences);
+        parsed = parseCsvToWords(content, isText);
         if (parsed.length === 0) {
           setFileError(
             isSentences
               ? "CSV ফাইল থেকে কোনো বাক্য পড়া যায়নি। প্রতি লাইনে একটি বাক্য দিন।"
-              : "CSV ফাইল থেকে কোনো বৈধ শব্দ পড়া যায়নি।",
+              : isPatterns
+                ? "CSV ফাইল থেকে কোনো প্যাটার্ন পড়া যায়নি। প্রতি লাইনে একটি প্যাটার্ন দিন।"
+                : "CSV ফাইল থেকে কোনো বৈধ শব্দ পড়া যায়নি।",
           );
         }
       } else {
         // .txt or generic
-        parsed = parseRawTextToWords(content, isSentences);
+        parsed = parseRawTextToWords(content, isText);
         if (parsed.length === 0) {
           setFileError(`ফাইলটিতে কোনো বৈধ ${unit} পাওয়া যায়নি।`);
         }
@@ -350,7 +356,7 @@ export default function AddWordsForm({
   }
 
   async function handleRunText() {
-    const words = parseRawTextToWords(text, isSentences);
+    const words = parseRawTextToWords(text, isText);
     if (words.length === 0) return;
 
     setRunning(true);
@@ -366,7 +372,7 @@ export default function AddWordsForm({
     }
   }
 
-  const textTerms = parseRawTextToWords(text, isSentences);
+  const textTerms = parseRawTextToWords(text, isText);
   const wordsWithMeaning = fileWords.filter((w) => w.meaningBn || w.meaning);
 
   return (
@@ -376,7 +382,7 @@ export default function AddWordsForm({
       <div className="flex flex-col gap-3 border-b border-indigo-100/70 pb-4 sm:flex-row sm:items-center sm:justify-between dark:border-neutral-800">
         <div className="flex items-center gap-2.5">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-indigo-500 via-violet-500 to-fuchsia-500 text-lg shadow-md shadow-indigo-500/20">
-            {isSentences ? "💬" : "📥"}
+            {isSentences ? "💬" : isPatterns ? "🧩" : "📥"}
           </span>
           <h2 className="text-base font-black text-gray-900 sm:text-lg dark:text-white">
             {unit} যোগ করো
@@ -430,7 +436,9 @@ export default function AddWordsForm({
               <p className="max-w-md text-xs leading-relaxed text-gray-500 dark:text-neutral-400">
                 {isSentences
                   ? "প্রতি লাইনে একটি বাক্য, তারপর TAB বা | দিয়ে বাংলা অর্থ (ঐচ্ছিক)"
-                  : "JSON-এ বাংলা অর্থ থাকলে সেটিও সরাসরি সেভ হবে"}
+                  : isPatterns
+                    ? "প্রতি লাইনে একটি প্যাটার্ন, TAB বা | দিয়ে বাংলা ব্যাখ্যা; চাইলে example-ও দেওয়া যায়"
+                    : "JSON-এ বাংলা অর্থ থাকলে সেটিও সরাসরি সেভ হবে"}
               </p>
               <button
                 type="button"
@@ -486,10 +494,17 @@ export default function AddWordsForm({
                     <tr className="border-b border-indigo-100 text-indigo-700/80 dark:border-neutral-800 dark:text-indigo-300/80">
                       <th className="w-7 pb-1.5 font-bold">#</th>
                       <th className="pb-1.5 font-bold">
-                        {isSentences ? "Sentence" : "Word"}
+                        {isSentences ? "Sentence" : isPatterns ? "Pattern" : "Word"}
                       </th>
-                      <th className="w-[38%] pb-1.5 font-bold">বাংলা অর্থ</th>
-                      {!isSentences && <th className="w-14 pb-1.5 font-bold">POS</th>}
+                      <th
+                        className={`${isPatterns ? "w-[28%]" : "w-[38%]"} pb-1.5 font-bold`}
+                      >
+                        বাংলা অর্থ
+                      </th>
+                      {isPatterns && (
+                        <th className="w-[30%] pb-1.5 font-bold">উদাহরণ</th>
+                      )}
+                      {!isText && <th className="w-14 pb-1.5 font-bold">POS</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-indigo-50 dark:divide-neutral-800">
@@ -500,11 +515,16 @@ export default function AddWordsForm({
                         <td className="py-1.5 pr-1 align-top break-words text-gray-600 dark:text-neutral-300">
                           {w.meaningBn || (
                             <span className="text-gray-400 italic">
-                              {isSentences ? "-" : "(on-demand)"}
+                              {isText ? "-" : "(on-demand)"}
                             </span>
                           )}
                         </td>
-                        {!isSentences && (
+                        {isPatterns && (
+                          <td className="py-1.5 pr-1 align-top break-words text-gray-500 italic dark:text-neutral-400">
+                            {w.example || "-"}
+                          </td>
+                        )}
+                        {!isText && (
                           <td className="py-1.5 align-top text-gray-400">
                             {w.partOfSpeech || "-"}
                           </td>
@@ -539,7 +559,9 @@ export default function AddWordsForm({
             💡{" "}
             {isSentences
               ? "প্রতি লাইনে একটি করে বাক্য লিখুন। বাক্যের ভেতরে কমা থাকতে পারে।"
-              : "প্রতি লাইনে একটি করে শব্দ লিখুন অথবা কমা দিয়ে লিখুন।"}
+              : isPatterns
+                ? "প্রতি লাইনে একটি করে প্যাটার্ন লিখুন (যেমন: I want to ___ )। ___ এর জায়গায় যেকোনো শব্দ/কাজ বসবে।"
+                : "প্রতি লাইনে একটি করে শব্দ লিখুন অথবা কমা দিয়ে লিখুন।"}
           </p>
           <textarea
             value={text}
@@ -549,7 +571,9 @@ export default function AddWordsForm({
             placeholder={
               isSentences
                 ? "How are you doing?\nI'm on my way.\nCould you please help me?"
-                : "airport\nluggage\npassport\n\nঅথবা: airport, luggage, passport"
+                : isPatterns
+                  ? "I want to ___\nCould you please ___?\nI am going to ___\nIt is important to ___"
+                  : "airport\nluggage\npassport\n\nঅথবা: airport, luggage, passport"
             }
             className="min-h-36 rounded-2xl border-2 border-indigo-100 bg-white/90 p-3.5 font-mono text-base text-gray-900 placeholder:text-gray-400 transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 focus:outline-hidden sm:text-sm dark:border-neutral-700 dark:bg-neutral-900/80 dark:text-neutral-100 dark:placeholder:text-neutral-500 dark:focus:border-indigo-500 dark:focus:ring-indigo-950"
           />
@@ -585,7 +609,12 @@ export default function AddWordsForm({
           {result.updated > 0 && (
             <p>
               ✓ {result.updated}টি {unit}ের তথ্য{" "}
-              {isSentences ? "(বাংলা অর্থ)" : "(অর্থ/উদাহরণ)"} আপডেট করা হয়েছে
+              {isSentences
+                ? "(বাংলা অর্থ)"
+                : isPatterns
+                  ? "(বাংলা ব্যাখ্যা/উদাহরণ)"
+                  : "(অর্থ/উদাহরণ)"}{" "}
+              আপডেট করা হয়েছে
             </p>
           )}
           {result.skipped > 0 && (

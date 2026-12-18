@@ -30,6 +30,7 @@ export default async function DashboardLayout({
           </Link>
 
           <nav className="order-last flex w-full items-center gap-1.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] sm:order-2 sm:w-auto sm:overflow-visible">
+            <NavLink href="/dashboard/daily">🎯 Daily 10</NavLink>
             <NavLink href="/dashboard/discover">🧭 Discover</NavLink>
             <NavLink href="/dashboard/words">📚 Words</NavLink>
             <NavLink href="/dashboard/review">🔁 Review</NavLink>

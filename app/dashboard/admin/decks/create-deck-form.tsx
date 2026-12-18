@@ -43,6 +43,7 @@ export default function CreateDeckForm() {
       <select name="kind" defaultValue="WORDS" className={fieldBase}>
         <option value="WORDS">📘 শব্দের প্যাক (Words)</option>
         <option value="SENTENCES">💬 বাক্যের প্যাক (Sentences)</option>
+        <option value="PATTERNS">🧩 বাক্য প্যাটার্ন (Sentence Patterns)</option>
       </select>
       {state.error && (
         <p className="rounded-xl bg-red-50 px-3 py-2 text-sm font-medium text-red-600 dark:bg-red-950/40 dark:text-red-300">

@@ -18,8 +18,8 @@ export async function generateDeckWordDetails(deckWordId: string) {
   });
   if (!deckWord) return null;
 
-  // Sentence decks are entered manually — never run dictionary/AI lookup on them.
-  if (deckWord.deck?.kind === "SENTENCES") return deckWord;
+  // Sentence and pattern decks are entered manually — never run dictionary/AI lookup on them.
+  if (deckWord.deck?.kind !== "WORDS") return deckWord;
 
   // Already has details
   if (deckWord.meaning && deckWord.meaningBn) return deckWord;
@@ -60,6 +60,7 @@ export async function addDeckWords(deckSlug: string, deckWordId?: string) {
   if (!deck) return { added: 0 };
 
   const isSentenceDeck = deck.kind === "SENTENCES";
+  const isPatternDeck = deck.kind === "PATTERNS";
 
   const candidates = deckWordId
     ? deck.words.filter((word) => word.id === deckWordId)
@@ -98,6 +99,20 @@ export async function addDeckWords(deckSlug: string, deckWordId?: string) {
         meaning: word.meaningBn || word.meaning || word.term,
         meaningBn: null,
         example: null,
+        partOfSpeech: null,
+        pronunciation: null,
+      });
+      continue;
+    }
+
+    // Pattern decks: the pattern template is `term`, the Bangla explanation
+    // is `meaningBn`, and `example` is a sample sentence. No AI lookup.
+    if (isPatternDeck) {
+      resolved.push({
+        term: word.term,
+        meaning: word.meaning || "",
+        meaningBn: word.meaningBn || null,
+        example: word.example ?? null,
         partOfSpeech: null,
         pronunciation: null,
       });
@@ -167,6 +182,7 @@ export async function addDeckWords(deckSlug: string, deckWordId?: string) {
       partOfSpeech: word.partOfSpeech,
       pronunciation: word.pronunciation,
       tags: [],
+      kind: deck.kind,
     })),
     skipDuplicates: true,
   });

@@ -35,7 +35,12 @@ export default async function AdminDecksPage() {
             >
               <span className="min-w-0 font-bold break-words">{deck.title}</span>
               <span className="shrink-0 rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
-                {deck._count.words} টা {deck.kind === "SENTENCES" ? "বাক্য" : "শব্দ"}
+                {deck._count.words} টা{" "}
+                {deck.kind === "SENTENCES"
+                  ? "বাক্য"
+                  : deck.kind === "PATTERNS"
+                    ? "প্যাটার্ন"
+                    : "শব্দ"}
               </span>
             </Link>
           </li>

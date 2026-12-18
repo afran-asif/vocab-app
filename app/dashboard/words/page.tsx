@@ -6,33 +6,99 @@ import SpeakButton from "@/components/SpeakButton";
 import DeleteWordButton from "./delete-word-button";
 import { wordColors } from "./colors";
 
+type WordKindKey = "WORDS" | "SENTENCES" | "PATTERNS";
+
+const kindMeta: Record<
+  WordKindKey,
+  {
+    label: string;
+    title: string;
+    icon: string;
+    empty: string;
+    addLabel: string;
+    addHref: string;
+    searchPlaceholder: string;
+  }
+> = {
+  WORDS: {
+    label: "শব্দ",
+    title: "আমার শব্দ",
+    icon: "📘",
+    empty: "এখনো কোনো শব্দ নেই। প্রথম শব্দটা যোগ করো!",
+    addLabel: "+ নতুন শব্দ",
+    addHref: "/dashboard/words/new",
+    searchPlaceholder: "শব্দ বা অর্থ খোঁজো",
+  },
+  SENTENCES: {
+    label: "বাক্য",
+    title: "আমার বাক্য",
+    icon: "💬",
+    empty: "এখনো কোনো বাক্য নেই। Discover থেকে বাক্য যোগ করো!",
+    addLabel: "+ বাক্য যোগ করো",
+    addHref: "/dashboard/discover?kind=sentences",
+    searchPlaceholder: "বাক্য বা অর্থ খোঁজো",
+  },
+  PATTERNS: {
+    label: "প্যাটার্ন",
+    title: "আমার প্যাটার্ন",
+    icon: "🧩",
+    empty: "এখনো কোনো প্যাটার্ন নেই। Discover → 🧩 প্যাটার্ন থেকে যোগ করো!",
+    addLabel: "+ প্যাটার্ন যোগ করো",
+    addHref: "/dashboard/discover?kind=patterns",
+    searchPlaceholder: "প্যাটার্ন বা অর্থ খোঁজো",
+  },
+};
+
+const tabBase =
+  "whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition active:scale-95";
+const tabActive = `${tabBase} bg-linear-to-r from-indigo-600 to-violet-600 text-white shadow-md shadow-indigo-500/25`;
+const tabInactive = `${tabBase} text-gray-600 hover:bg-indigo-50 hover:text-indigo-700 dark:text-neutral-300 dark:hover:bg-indigo-950/50 dark:hover:text-indigo-200`;
+
 export default async function WordsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; kind?: string }>;
 }) {
-  const { q } = await searchParams;
+  const { q, kind } = await searchParams;
   const query = q?.trim() ?? "";
-  const session = await auth();
+  const activeKind: WordKindKey =
+    kind === "sentences"
+      ? "SENTENCES"
+      : kind === "patterns"
+        ? "PATTERNS"
+        : "WORDS";
+  const meta = kindMeta[activeKind];
+  const kindParam = kind === "sentences" ? "sentences" : kind === "patterns" ? "patterns" : "";
 
+  const session = await auth();
   if (!session?.user) redirect("/login");
 
-  const words = await prisma.word.findMany({
-    where: {
-      userId: session.user.id,
-      ...(query
-        ? {
-            OR: [
-              { term: { contains: query, mode: "insensitive" } },
-              { meaning: { contains: query, mode: "insensitive" } },
-              { meaningBn: { contains: query, mode: "insensitive" } },
-              { tags: { has: query } },
-            ],
-          }
-        : {}),
-    },
-    orderBy: { createdAt: "desc" },
-  });
+  const [words, grouped] = await Promise.all([
+    prisma.word.findMany({
+      where: {
+        userId: session.user.id,
+        kind: activeKind,
+        ...(query
+          ? {
+              OR: [
+                { term: { contains: query, mode: "insensitive" } },
+                { meaning: { contains: query, mode: "insensitive" } },
+                { meaningBn: { contains: query, mode: "insensitive" } },
+                { tags: { has: query } },
+              ],
+            }
+          : {}),
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.word.groupBy({
+      by: ["kind"],
+      where: { userId: session.user.id },
+      _count: { _all: true },
+    }),
+  ]);
+
+  const counts = new Map(grouped.map((group) => [group.kind, group._count._all]));
 
   return (
     <div className="flex flex-col gap-6">
@@ -40,22 +106,45 @@ export default async function WordsPage({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
           <h1 className="text-xl font-black tracking-tight text-gray-900 sm:text-2xl dark:text-white">
-            আমার শব্দ ও বাক্য
+            {meta.icon} {meta.title}
           </h1>
           <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-extrabold text-indigo-700 sm:text-sm dark:bg-indigo-950/60 dark:text-indigo-300">
-            {words.length} টি
+            {counts.get(activeKind) ?? 0} টি
           </span>
         </div>
         <Link
-          href="/dashboard/words/new"
+          href={meta.addHref}
           className="inline-flex min-h-10 items-center rounded-full bg-linear-to-r from-indigo-600 to-violet-600 px-4 py-2 text-xs font-bold text-white shadow-md shadow-indigo-500/25 transition hover:from-indigo-500 hover:to-violet-500 active:scale-95 sm:text-sm"
         >
-          + নতুন শব্দ
+          {meta.addLabel}
+        </Link>
+      </div>
+
+      {/* Kind tabs */}
+      <div className="inline-flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-indigo-100 bg-white/80 p-1 shadow-xs [scrollbar-width:none] dark:border-neutral-800 dark:bg-neutral-900/70">
+        <Link
+          href="/dashboard/words"
+          className={activeKind === "WORDS" ? tabActive : tabInactive}
+        >
+          📘 শব্দ ({counts.get("WORDS") ?? 0})
+        </Link>
+        <Link
+          href="/dashboard/words?kind=sentences"
+          className={activeKind === "SENTENCES" ? tabActive : tabInactive}
+        >
+          💬 বাক্য ({counts.get("SENTENCES") ?? 0})
+        </Link>
+        <Link
+          href="/dashboard/words?kind=patterns"
+          className={activeKind === "PATTERNS" ? tabActive : tabInactive}
+        >
+          🧩 প্যাটার্ন ({counts.get("PATTERNS") ?? 0})
         </Link>
       </div>
 
       {/* Search form */}
       <form action="/dashboard/words" className="flex gap-2">
+        {kindParam && <input type="hidden" name="kind" value={kindParam} />}
         <div className="relative min-w-0 flex-1">
           <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-sm text-gray-400">
             🔍
@@ -63,7 +152,7 @@ export default async function WordsPage({
           <input
             name="q"
             defaultValue={query}
-            placeholder="শব্দ বা অর্থ খোঁজো"
+            placeholder={meta.searchPlaceholder}
             className="min-h-12 w-full rounded-2xl border-2 border-indigo-100 bg-white/90 py-2 pr-4 pl-10 text-base text-gray-900 shadow-xs placeholder:text-gray-400 transition focus:border-indigo-400 focus:ring-4 focus:ring-indigo-100 focus:outline-hidden sm:min-h-11 sm:text-sm dark:border-neutral-800 dark:bg-neutral-900/80 dark:text-neutral-100 dark:placeholder:text-neutral-500 dark:focus:border-indigo-500 dark:focus:ring-indigo-950"
           />
         </div>
@@ -78,32 +167,32 @@ export default async function WordsPage({
       {/* Word boxes — one per row, deep colours, big and playful */}
       {words.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-indigo-200 bg-white/70 px-4 py-12 text-center dark:border-indigo-900/60 dark:bg-neutral-900/50">
-          <span className="text-4xl">{query ? "🔍" : "🌱"}</span>
+          <span className="text-4xl">{query ? "🔍" : meta.icon}</span>
           <p className="text-sm font-semibold text-gray-700 sm:text-base dark:text-neutral-300">
             {query
-              ? `"${query}" এর সাথে মিলে এমন কোনো শব্দ পাওয়া যায়নি।`
-              : "এখনো কোনো শব্দ নেই। প্রথম শব্দটা যোগ করো!"}
+              ? `"${query}" এর সাথে মিলে এমন কোনো ${meta.label} পাওয়া যায়নি।`
+              : meta.empty}
           </p>
           {query ? (
             <Link
-              href="/dashboard/words"
+              href={kindParam ? `/dashboard/words?kind=${kindParam}` : "/dashboard/words"}
               className="text-sm font-bold text-indigo-600 underline underline-offset-2 hover:text-indigo-500 dark:text-indigo-300"
             >
-              সব শব্দ দেখো
+              সব {meta.label} দেখো
             </Link>
           ) : (
             <Link
-              href="/dashboard/words/new"
+              href={meta.addHref}
               className="inline-flex min-h-10 items-center rounded-full bg-linear-to-r from-indigo-600 to-violet-600 px-5 py-2 text-sm font-bold text-white shadow-md shadow-indigo-500/25 transition hover:from-indigo-500 hover:to-violet-500 active:scale-95"
             >
-              + শব্দ যোগ করো
+              {meta.addLabel}
             </Link>
           )}
         </div>
       ) : (
         <ul className="flex flex-col gap-4 sm:gap-5">
           {words.map((word, index) => {
-            // Sentence-pack entries keep their Bangla in `meaning`.
+            // Sentence entries keep their Bangla in `meaning`.
             const bangla = word.meaningBn || word.meaning;
 
             return (
@@ -122,7 +211,9 @@ export default async function WordsPage({
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-3 sm:flex-nowrap sm:items-start sm:gap-x-5">
                   {/* Playful first-letter badge */}
                   <span className="order-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/20 text-lg font-extrabold text-white ring-2 ring-white/30 select-none sm:h-16 sm:w-16 sm:text-3xl">
-                    {word.term.trim().charAt(0).toUpperCase()}
+                    {activeKind === "WORDS"
+                      ? word.term.trim().charAt(0).toUpperCase()
+                      : meta.icon}
                   </span>
 
                   <div className="order-3 w-full min-w-0 sm:order-2 sm:w-auto sm:flex-1">

@@ -60,7 +60,22 @@ const ratings: RatingOption[] = [
   },
 ];
 
-export default function ReviewSession({ words }: { words: Card[] }) {
+export default function ReviewSession({
+  words,
+  kind,
+}: {
+  words: Card[];
+  kind: "WORDS" | "SENTENCES" | "PATTERNS";
+}) {
+  const isWords = kind === "WORDS";
+  const kindIcon = kind === "SENTENCES" ? "💬" : kind === "PATTERNS" ? "🧩" : "📘";
+  const unit = kind === "SENTENCES" ? "বাক্য" : kind === "PATTERNS" ? "প্যাটার্ন" : "শব্দ";
+  const prompt =
+    kind === "SENTENCES"
+      ? "এই বাক্যটার অর্থ কী মনে পড়ছে?"
+      : kind === "PATTERNS"
+        ? "এই প্যাটার্নটার অর্থ কী মনে পড়ছে?"
+        : "এই শব্দের অর্থ কী মনে পড়ছে?";
   const [queue] = useState(words);
   const [index, setIndex] = useState(0);
   const [revealed, setRevealed] = useState(false);
@@ -81,7 +96,7 @@ export default function ReviewSession({ words }: { words: Card[] }) {
           আজকের review শেষ!
         </h1>
         <p className="text-sm text-white/85 sm:text-base">
-          মোট {queue.length} টি শব্দ সফলভাবে review করেছ। দুর্দান্ত! 🌟
+          মোট {queue.length} টি {unit} সফলভাবে review করেছ। দুর্দান্ত! 🌟
         </p>
         <Link
           href="/dashboard"
@@ -106,6 +121,9 @@ export default function ReviewSession({ words }: { words: Card[] }) {
 
   const progress = (index / queue.length) * 100;
   const colorClass = colorForTerm(word.term);
+  // Sentence/pattern entries keep their Bangla meaning in `meaning`.
+  const bangla = word.meaningBn || (isWords ? null : word.meaning);
+  const english = word.meaningBn ? word.meaning : null;
 
   return (
     <div className="flex flex-col gap-5 sm:gap-6">
@@ -113,7 +131,7 @@ export default function ReviewSession({ words }: { words: Card[] }) {
       <div className="flex flex-col gap-2">
         <div className="flex items-center justify-between gap-3">
           <span className="rounded-full bg-linear-to-r from-indigo-600 to-fuchsia-600 px-3.5 py-1 text-xs font-bold text-white shadow-sm shadow-indigo-500/25">
-            🔁 কার্ড {index + 1} / {queue.length}
+            🔁 {kindIcon} কার্ড {index + 1} / {queue.length}
           </span>
           <Link
             href="/dashboard"
@@ -142,7 +160,7 @@ export default function ReviewSession({ words }: { words: Card[] }) {
 
         <div className="flex justify-center">
           <span className="rounded-full bg-white/20 px-3.5 py-1 text-[11px] font-bold tracking-widest uppercase backdrop-blur-xs">
-            {revealed ? "✨ উত্তর" : "🤔 এই শব্দের অর্থ কী মনে পড়ছে?"}
+            {revealed ? "✨ উত্তর" : `🤔 ${prompt}`}
           </span>
         </div>
 
@@ -167,15 +185,15 @@ export default function ReviewSession({ words }: { words: Card[] }) {
               </span>
             )}
 
-            {word.meaningBn && (
+            {bangla && (
               <p className="text-2xl font-black break-words sm:text-3xl">
-                {word.meaningBn}
+                {bangla}
               </p>
             )}
 
-            {word.meaning && (
+            {english && (
               <p className="text-sm break-words text-white/90 sm:text-base">
-                {word.meaning}
+                {english}
               </p>
             )}
 

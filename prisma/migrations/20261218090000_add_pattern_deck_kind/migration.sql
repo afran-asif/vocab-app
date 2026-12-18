@@ -1,0 +1,2 @@
+-- AlterEnum
+ALTER TYPE "DeckKind" ADD VALUE 'PATTERNS';
