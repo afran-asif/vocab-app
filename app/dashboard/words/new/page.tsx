@@ -112,14 +112,14 @@ export default function NewWordPage() {
     "flex flex-col gap-1.5 text-xs font-bold text-gray-600 dark:text-neutral-300";
 
   return (
-    <div className="flex flex-col gap-5 sm:gap-6">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 sm:gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-xl shadow-md shadow-indigo-500/25">
             📝
           </span>
           <div>
-            <h1 className="text-xl font-black tracking-tight text-gray-900 sm:text-2xl dark:text-white">
+            <h1 className="text-xl font-black tracking-tight text-gray-900 sm:text-2xl lg:text-3xl dark:text-white">
               নতুন শব্দ
             </h1>
             <p className="text-xs text-gray-500 dark:text-neutral-400">

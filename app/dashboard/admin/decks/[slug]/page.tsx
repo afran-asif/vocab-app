@@ -35,7 +35,7 @@ export default async function AdminDeckPage({
   const pendingCount = words.length - generatedCount;
 
   return (
-    <div className="flex flex-col gap-5 sm:gap-6">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 sm:gap-6">
       <Link
         href="/dashboard/admin/decks"
         className="inline-flex items-center gap-1 self-start rounded-full border border-indigo-100 bg-white/80 px-3.5 py-1.5 text-sm font-semibold text-indigo-700 shadow-xs transition hover:bg-indigo-50 active:scale-95 dark:border-indigo-900/60 dark:bg-neutral-900/70 dark:text-indigo-300 dark:hover:bg-indigo-950/50"

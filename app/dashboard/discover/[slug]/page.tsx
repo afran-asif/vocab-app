@@ -45,7 +45,7 @@ export default async function DeckPage({
   const generatedCount = words.filter((w) => w.meaning && w.meaningBn).length;
 
   return (
-    <div className="flex flex-col gap-5 sm:gap-6">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-5 sm:gap-6">
       <div className="flex items-center justify-between gap-3">
         <Link
           href={backHref}
@@ -64,7 +64,7 @@ export default async function DeckPage({
         <span className="pointer-events-none absolute -top-12 -right-10 -z-10 h-36 w-36 rounded-full bg-indigo-400/15 blur-2xl" />
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <h1 className="text-2xl font-black tracking-tight break-words">{deck.title}</h1>
+            <h1 className="text-2xl font-black tracking-tight break-words lg:text-3xl">{deck.title}</h1>
             <p className="mt-1 text-sm text-gray-600 dark:text-neutral-400">
               {deck.description}
             </p>

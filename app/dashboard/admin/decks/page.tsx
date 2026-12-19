@@ -16,12 +16,12 @@ export default async function AdminDecksPage() {
   });
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div className="flex items-center gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-slate-700 via-indigo-700 to-violet-700 text-xl shadow-md shadow-indigo-500/25">
           🛠️
         </span>
-        <h1 className="text-xl font-black tracking-tight break-words sm:text-2xl">
+        <h1 className="text-xl font-black tracking-tight break-words sm:text-2xl lg:text-3xl">
           Admin: প্যাক
         </h1>
       </div>

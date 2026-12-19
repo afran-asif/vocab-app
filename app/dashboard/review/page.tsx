@@ -109,9 +109,9 @@ export default async function ReviewPage({
 
   if (dueWords.length === 0) {
     return (
-      <div className="flex flex-col gap-5 sm:gap-6">
+      <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 sm:gap-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-xl font-black tracking-tight sm:text-2xl">🔁 Review</h1>
+          <h1 className="text-xl font-black tracking-tight sm:text-2xl lg:text-3xl">🔁 Review</h1>
           <Link
             href="/dashboard"
             className="rounded-full border border-indigo-100 bg-white/80 px-3.5 py-1.5 text-sm font-semibold text-indigo-700 shadow-xs transition hover:bg-indigo-50 active:scale-95 dark:border-indigo-900/60 dark:bg-neutral-900/70 dark:text-indigo-300 dark:hover:bg-indigo-950/50"
@@ -147,9 +147,9 @@ export default async function ReviewPage({
   }
 
   return (
-    <div className="flex flex-col gap-5 sm:gap-6">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-5 sm:gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-black tracking-tight sm:text-2xl">
+        <h1 className="text-xl font-black tracking-tight sm:text-2xl lg:text-3xl">
           {meta.icon} Review — {meta.label}
         </h1>
         <Link

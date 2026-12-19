@@ -89,16 +89,16 @@ export default async function DiscoverPage({
   const have = new Set(myWords.map((word) => word.term.toLowerCase()));
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-start gap-3">
+    <div className="flex flex-col gap-6 lg:gap-7">
+      <div className="flex items-start gap-3 sm:gap-4">
         <span
-          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br ${meta.tile} text-2xl shadow-md shadow-indigo-500/25`}
+          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br ${meta.tile} text-2xl shadow-md shadow-indigo-500/25 lg:h-14 lg:w-14 lg:text-3xl`}
         >
           {meta.icon}
         </span>
         <div>
-          <h1 className="text-2xl font-black tracking-tight">Discover</h1>
-          <p className="mt-1 text-sm text-gray-600 dark:text-neutral-400">
+          <h1 className="text-2xl font-black tracking-tight lg:text-3xl">Discover</h1>
+          <p className="mt-1 max-w-2xl text-sm text-gray-600 lg:text-base dark:text-neutral-400">
             {meta.description}
           </p>
         </div>
@@ -133,7 +133,7 @@ export default async function DiscoverPage({
           </p>
         </div>
       ) : (
-        <ul className="grid gap-4 sm:grid-cols-2">
+        <ul className="grid gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
           {decks.map((deck, index) => {
             const total = deck.words.length;
             const added = deck.words.filter((word) =>
@@ -147,11 +147,11 @@ export default async function DiscoverPage({
               <li key={deck.id}>
                 <Link
                   href={`/dashboard/discover/${deck.slug}`}
-                  className="group flex h-full flex-col gap-3 rounded-3xl border border-indigo-100/80 bg-white/90 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-lg hover:shadow-indigo-500/10 dark:border-neutral-800 dark:bg-neutral-900/70 dark:hover:border-indigo-900"
+                  className="group flex h-full flex-col gap-3 rounded-3xl border border-indigo-100/80 bg-white/90 p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-lg hover:shadow-indigo-500/10 lg:gap-4 lg:p-6 dark:border-neutral-800 dark:bg-neutral-900/70 dark:hover:border-indigo-900"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span
-                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br ${gradient} text-xl text-white shadow-md`}
+                      className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br ${gradient} text-xl text-white shadow-md lg:h-12 lg:w-12 lg:text-2xl`}
                     >
                       {meta.deckIcon}
                     </span>
@@ -163,7 +163,7 @@ export default async function DiscoverPage({
                   </div>
 
                   <div>
-                    <h2 className="text-lg font-extrabold text-gray-900 transition group-hover:text-indigo-700 dark:text-white dark:group-hover:text-indigo-300">
+                    <h2 className="text-lg font-extrabold text-gray-900 transition group-hover:text-indigo-700 lg:text-xl dark:text-white dark:group-hover:text-indigo-300">
                       {deck.title}
                     </h2>
                     <p className="mt-1 text-sm break-words text-gray-600 dark:text-neutral-400">

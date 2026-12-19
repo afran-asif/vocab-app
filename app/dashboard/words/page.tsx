@@ -101,11 +101,11 @@ export default async function WordsPage({
   const counts = new Map(grouped.map((group) => [group.kind, group._count._all]));
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 lg:gap-7">
       {/* Header row: title + count + add button */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2.5">
-          <h1 className="text-xl font-black tracking-tight text-gray-900 sm:text-2xl dark:text-white">
+          <h1 className="text-xl font-black tracking-tight text-gray-900 sm:text-2xl lg:text-3xl dark:text-white">
             {meta.icon} {meta.title}
           </h1>
           <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-extrabold text-indigo-700 sm:text-sm dark:bg-indigo-950/60 dark:text-indigo-300">
@@ -120,6 +120,8 @@ export default async function WordsPage({
         </Link>
       </div>
 
+      {/* Kind tabs + Search */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between lg:gap-5">
       {/* Kind tabs */}
       <div className="inline-flex w-fit max-w-full gap-1 overflow-x-auto rounded-full border border-indigo-100 bg-white/80 p-1 shadow-xs [scrollbar-width:none] dark:border-neutral-800 dark:bg-neutral-900/70">
         <Link
@@ -143,7 +145,7 @@ export default async function WordsPage({
       </div>
 
       {/* Search form */}
-      <form action="/dashboard/words" className="flex gap-2">
+      <form action="/dashboard/words" className="flex gap-2 lg:w-96 lg:shrink-0">
         {kindParam && <input type="hidden" name="kind" value={kindParam} />}
         <div className="relative min-w-0 flex-1">
           <span className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-sm text-gray-400">
@@ -163,8 +165,9 @@ export default async function WordsPage({
           Search
         </button>
       </form>
+      </div>
 
-      {/* Word boxes — one per row, deep colours, big and playful */}
+      {/* Word boxes — 1 per row on mobile, 2 columns on desktop, deep colours, big and playful */}
       {words.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-3xl border-2 border-dashed border-indigo-200 bg-white/70 px-4 py-12 text-center dark:border-indigo-900/60 dark:bg-neutral-900/50">
           <span className="text-4xl">{query ? "🔍" : meta.icon}</span>
@@ -190,7 +193,7 @@ export default async function WordsPage({
           )}
         </div>
       ) : (
-        <ul className="flex flex-col gap-4 sm:gap-5">
+        <ul className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-2">
           {words.map((word, index) => {
             // Sentence entries keep their Bangla in `meaning`.
             const bangla = word.meaningBn || word.meaning;
@@ -198,7 +201,7 @@ export default async function WordsPage({
             return (
               <li
                 key={word.id}
-                className={`group relative isolate flex flex-col gap-4 overflow-hidden rounded-3xl p-4 shadow-lg shadow-black/5 transition duration-200 hover:-translate-y-0.5 hover:shadow-xl active:scale-[0.99] min-[400px]:p-5 sm:gap-5 sm:p-8 ${
+                className={`group relative isolate flex h-full flex-col gap-4 overflow-hidden rounded-3xl p-4 shadow-lg shadow-black/5 transition duration-200 hover:-translate-y-0.5 hover:shadow-xl active:scale-[0.99] min-[400px]:p-5 sm:gap-5 sm:p-8 ${
                   wordColors[index % wordColors.length]
                 }`}
               >
@@ -241,7 +244,7 @@ export default async function WordsPage({
                 )}
 
                 {/* Subtle cue that the whole card can be tapped */}
-                <span className="pointer-events-none relative z-10 self-end rounded-full bg-white/20 px-3.5 py-1 text-xs font-bold text-white transition group-hover:bg-white/30 sm:text-sm">
+                <span className="pointer-events-none relative z-10 mt-auto self-end rounded-full bg-white/20 px-3.5 py-1 text-xs font-bold text-white transition group-hover:bg-white/30 sm:text-sm">
                   শিখো →
                 </span>
 
