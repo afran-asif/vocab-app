@@ -1,9 +1,15 @@
-// Pure date + tracker helpers for the Daily 10 feature.
+// Pure date + tracker helpers for the Daily 5 feature.
 // Kept free of Prisma/DB imports so they can be unit-tested without a database.
 
 export const APP_TIMEZONE = "Asia/Dhaka";
-export const DAILY_SIZE = 10;
+export const DAILY_SIZE = 5;
 export const TRACKER_WEEKS = 4;
+
+// Bengali digits for UI labels ("৫", "১০").
+const bnNumber = new Intl.NumberFormat("bn-BD");
+export function formatBnNumber(value: number): string {
+  return bnNumber.format(value);
+}
 
 // Short weekday labels, Sunday-first (matches Date#getDay()).
 export const WEEKDAYS_BN = ["রবি", "সোম", "মঙ্গল", "বুধ", "বৃহ", "শুক্র", "শনি"];

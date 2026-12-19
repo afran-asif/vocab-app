@@ -1,13 +1,26 @@
 import { describe, expect, it } from "vitest";
 import {
+  DAILY_SIZE,
   addDays,
   buildTrackerCells,
   calcGreenStreak,
   dateKeyInTz,
+  formatBnNumber,
   formatDateKey,
   parseDateKey,
   weekdayIndex,
 } from "./daily-utils";
+
+describe("daily size + Bengali digits", () => {
+  it("unlocks 5 words per day", () => {
+    expect(DAILY_SIZE).toBe(5);
+  });
+
+  it("formats numbers with Bengali digits", () => {
+    expect(formatBnNumber(5)).toBe("৫");
+    expect(formatBnNumber(10)).toBe("১০");
+  });
+});
 
 describe("dateKeyInTz", () => {
   it("uses the Dhaka calendar day, not the UTC day", () => {

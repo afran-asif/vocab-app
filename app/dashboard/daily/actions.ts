@@ -9,7 +9,7 @@ export type DailyCompleteResult =
   | { ok: true; remaining: number; dayCompleted: boolean }
   | { ok: false };
 
-// Called by the memorise flow when a Daily 10 word is finished.
+// Called by the memorise flow when a daily word is finished.
 // Marks the item done; when the last item of the day is done the whole set
 // is completed (which lights up that day's cell in the green tracker).
 export async function completeDailyItem(

@@ -35,7 +35,7 @@ export type DailyView = {
   doneCount: number;
 };
 
-// active = today's set is open; completed = today's 10 are all done;
+// active = today's set is open; completed = today's daily words are all done;
 // pending_previous = an older set is still unfinished, so today's is locked;
 // empty = the word pool ran out (all deck words already learned).
 export type TodayDailyState =
@@ -116,9 +116,9 @@ async function settleDeletedDailyItems(userId: string, now: Date) {
   }
 }
 
-// Returns today's Daily 10 set, creating (unlocking) it on the first visit of the day.
+// Returns today's daily set (DAILY_SIZE words), creating (unlocking) it on the first visit of the day.
 // Only one set is given per Dhaka calendar day; an unfinished older set must be
-// completed first, after which today's 10 unlock.
+// completed first, after which today's daily words unlock.
 export async function getOrCreateTodaySet(
   userId: string,
   now: Date = new Date(),
@@ -140,12 +140,12 @@ export async function getOrCreateTodaySet(
     include: SET_INCLUDE,
   });
 
-  // An earlier day's 10 are still unfinished — show those to complete first.
+  // An earlier day's daily words are still unfinished — show those to complete first.
   if (latest && !latest.completedAt) {
     return { state: "pending_previous", set: toView(latest), todayKey };
   }
 
-  // Pick the next 10 new words: WORD decks in order (deck createdAt, then row id),
+  // Pick the next DAILY_SIZE new words: WORD decks in order (deck createdAt, then row id),
   // skipping words the user already has and words handed out on earlier days.
   const [mine, usedItems, decks] = await Promise.all([
     prisma.word.findMany({ where: { userId }, select: { term: true } }),
@@ -200,7 +200,7 @@ export async function getOrCreateTodaySet(
 
   let created: DailySetWithItems;
   try {
-    // All-or-nothing: set + 10 Word rows + 10 items, so a failure never leaves
+    // All-or-nothing: set + DAILY_SIZE Word rows + items, so a failure never leaves
     // a half-filled set behind.
     created = await prisma.$transaction(
       async (tx) => {
@@ -261,7 +261,7 @@ export async function getOrCreateTodaySet(
   return todayResultFrom(created, todayKey);
 }
 
-// Date keys (Dhaka YYYY-MM-DD) of every day the user completed all 10 words.
+// Date keys (Dhaka YYYY-MM-DD) of every day the user completed all daily words.
 // These are the green cells of the tracker.
 export async function getCompletedDateKeys(userId: string): Promise<string[]> {
   const sets = await prisma.dailySet.findMany({

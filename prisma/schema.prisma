@@ -122,7 +122,7 @@ model DeckWord {
   @@index([deckId, category])
 }
 
-// One day's "Daily 10": 10 freshly unlocked words for a user on a Dhaka calendar day.
+// One day's daily set: DAILY_SIZE freshly unlocked words for a user on a Dhaka calendar day.
 model DailySet {
   id          String    @id @default(cuid())
   userId      String

@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { ensureWordDetails } from "@/lib/daily";
+import { DAILY_SIZE, formatBnNumber } from "@/lib/daily-utils";
 import { colorForTerm } from "../colors";
 import MemorizeFlow from "./memorize-card";
 
@@ -27,16 +28,17 @@ export default async function WordDetailPage({
 
   if (!found) notFound();
 
-  // Missing details (common for the big A1 deck, e.g. fresh Daily 10 words) are
+  // Missing details (common for the big A1 deck, e.g. fresh daily words) are
   // filled on demand and cached, so the memorise flow always has a Bangla meaning.
   const word = (await ensureWordDetails(userId, found.id)) ?? found;
 
-  // Daily 10 mode: only when opened via ?daily=1 and the word is still pending
+  // Daily mode: only when opened via ?daily=1 and the word is still pending
   // in the user's current unfinished daily set.
   let daily: {
     itemId: string;
     nextHref: string | null;
     remaining: number;
+    total: number;
   } | null = null;
 
   if (dailyParam === "1") {
@@ -72,11 +74,13 @@ export default async function WordDetailPage({
         itemId: item.id,
         nextHref: next ? `/dashboard/words/${next.wordId}?daily=1` : null,
         remaining: item.set.items.filter((other) => other.doneAt === null).length,
+        total: item.set.items.length,
       };
     }
   }
 
   const fromDaily = dailyParam === "1";
+  const dailyTotalBn = formatBnNumber(daily?.total ?? DAILY_SIZE);
 
   // A couple of other single words to use as wrong options in the quiz step.
   const others = await prisma.word.findMany({
@@ -97,12 +101,12 @@ export default async function WordDetailPage({
         href={fromDaily ? "/dashboard/daily" : "/dashboard/words"}
         className="inline-flex items-center gap-1 self-start rounded-full border border-indigo-100 bg-white/80 px-3.5 py-1.5 text-sm font-semibold text-indigo-700 shadow-xs transition hover:bg-indigo-50 active:scale-95 dark:border-indigo-900/60 dark:bg-neutral-900/70 dark:text-indigo-300 dark:hover:bg-indigo-950/50"
       >
-        {fromDaily ? "← আজকের ১০ শব্দ" : "← সব শব্দে ফিরে যাও"}
+        {fromDaily ? `← আজকের ${dailyTotalBn} শব্দ` : "← সব শব্দে ফিরে যাও"}
       </Link>
 
       {daily && (
         <p className="self-start rounded-full bg-linear-to-r from-indigo-100 to-violet-100 px-3.5 py-1.5 text-xs font-bold text-indigo-700 dark:from-indigo-950/70 dark:to-violet-950/60 dark:text-indigo-300">
-          🎯 আজকের ১০ শব্দের একটা — শেষ করলেই ✓
+          🎯 আজকের {dailyTotalBn} শব্দের একটা — শেষ করলেই ✓
         </p>
       )}
 
@@ -122,7 +126,7 @@ export default async function WordDetailPage({
 
       <p className="text-center text-xs text-gray-500 dark:text-neutral-500">
         {fromDaily
-          ? "💡 শেষ করলেই আজকের ১০ শব্দের তালিকায় ✓ পড়ে যাবে"
+          ? `💡 শেষ করলেই আজকের ${dailyTotalBn} শব্দের তালিকায় ✓ পড়ে যাবে`
           : "💡 প্রতিদিন Review করলে শব্দটা বেশিদিন মনে থাকবে"}
       </p>
 

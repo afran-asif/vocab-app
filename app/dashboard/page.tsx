@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
-import { dateKeyInTz } from "@/lib/daily-utils";
+import { DAILY_SIZE, dateKeyInTz, formatBnNumber } from "@/lib/daily-utils";
 import { calcStreak } from "@/lib/streak";
 
 export default async function DashboardPage() {
@@ -78,10 +78,13 @@ export default async function DashboardPage() {
   const pendingDailyLeft =
     pendingDaily?.items.filter((item) => item.doneAt === null).length ?? 0;
 
+  const dailySizeBn = formatBnNumber(DAILY_SIZE);
+  const dailyTotalBn = formatBnNumber(dailyTotal);
+
   const dailyBanner = dailyCompleted
     ? {
         icon: "✅",
-        title: "আজকের ১০টা শেষ! ট্র্যাকারে সবুজ উঠেছে 🎉",
+        title: `আজকের ${dailyTotalBn}টা শেষ! ট্র্যাকারে সবুজ উঠেছে 🎉`,
         sub: `🏆 এখন পর্যন্ত মোট ${greenDays} টি সবুজ দিন`,
         cta: "ট্র্যাকার দেখো",
       }
@@ -99,13 +102,13 @@ export default async function DashboardPage() {
         ? {
             icon: "⏳",
             title: `আগের দিনের ${pendingDailyLeft} টি শব্দ বাকি`,
-            sub: "ওগুলো শেষ করলেই আজকের নতুন ১০টা আনলক হবে",
+            sub: `ওগুলো শেষ করলেই আজকের নতুন ${dailySizeBn}টা আনলক হবে`,
             cta: "শেষ করো",
           }
         : {
             icon: "🎯",
-            title: "আজকের ১০টা নতুন শব্দ আনলক করো",
-            sub: "প্রতিদিন ১০টা নতুন শব্দ — শেষ করলেই ট্র্যাকারে সবুজ ✓",
+            title: `আজকের ${dailySizeBn}টা নতুন শব্দ আনলক করো`,
+            sub: `প্রতিদিন ${dailySizeBn}টা নতুন শব্দ — শেষ করলেই ট্র্যাকারে সবুজ ✓`,
             cta: "শুরু করো",
           };
 
@@ -192,7 +195,7 @@ export default async function DashboardPage() {
         </p>
       </div>
 
-      {/* Daily 10 — today's progress + green tracker entry point */}
+      {/* Daily set — today's progress + green tracker entry point */}
       <Link
         href="/dashboard/daily"
         className={`group relative isolate flex flex-wrap items-center gap-3 overflow-hidden rounded-3xl border-2 p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.99] sm:flex-nowrap sm:gap-4 sm:p-5 ${
@@ -213,7 +216,7 @@ export default async function DashboardPage() {
         </span>
         <div className="min-w-0 flex-1 basis-44">
           <p className="text-[11px] font-black tracking-widest text-emerald-700/80 uppercase dark:text-emerald-300/80">
-            প্রতিদিনের ১০ শব্দ
+            প্রতিদিনের {dailySizeBn} শব্দ
           </p>
           <p className="mt-0.5 text-sm leading-snug font-black break-words text-emerald-950 sm:text-base dark:text-emerald-100">
             {dailyBanner.title}

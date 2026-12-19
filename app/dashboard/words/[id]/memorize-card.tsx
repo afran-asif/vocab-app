@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState, useTransition } from "react";
 import SpeakButton from "@/components/SpeakButton";
+import { formatBnNumber } from "@/lib/daily-utils";
 import {
   completeDailyItem,
   type DailyCompleteResult,
@@ -13,6 +14,7 @@ type DailyInfo = {
   // Next pending daily word (with ?daily=1), or null when this is the last one.
   nextHref: string | null;
   remaining: number;
+  total: number;
 };
 
 type Props = {
@@ -72,6 +74,7 @@ export default function MemorizeFlow({
   );
   const [dailyPending, startDaily] = useTransition();
   const dailySent = useRef(false);
+  const dailyTotalBn = dailyInfo ? formatBnNumber(dailyInfo.total) : "";
 
   // Build the step list for this particular word.
   const steps: Step[] = ["see", "meaning"];
@@ -392,11 +395,11 @@ export default function MemorizeFlow({
               {dailyResult?.ok ? (
                 <div className="flex w-full flex-col items-center gap-1.5 rounded-2xl bg-white/15 px-4 py-3">
                   <p className="text-sm font-bold sm:text-base">
-                    ✓ আজকের ১০ শব্দের তালিকায় যোগ হয়েছে
+                    ✓ আজকের {dailyTotalBn} শব্দের তালিকায় যোগ হয়েছে
                   </p>
                   {dailyResult.dayCompleted ? (
                     <p className="text-sm font-bold text-emerald-100 sm:text-base">
-                      🎉 আজকের ১০টা শেষ! ট্র্যাকারে আজকের ঘর সবুজ হয়ে গেছে ✅
+                      🎉 আজকের {dailyTotalBn}টা শেষ! ট্র্যাকারে আজকের ঘর সবুজ হয়ে গেছে ✅
                     </p>
                   ) : (
                     <p className="text-xs text-white/85 sm:text-sm">
@@ -436,7 +439,7 @@ export default function MemorizeFlow({
                   >
                     {dailyInfo.nextHref
                       ? "পরের শব্দ →"
-                      : "🎯 আজকের ১০ শব্দ দেখো"}
+                      : `🎯 আজকের ${dailyTotalBn} শব্দ দেখো`}
                   </Link>
                 ) : dailyResult && !dailyResult.ok ? null : (
                   <span className={`${nextBtn} opacity-70`}>
@@ -447,7 +450,7 @@ export default function MemorizeFlow({
                   আবার প্র্যাকটিস করো
                 </button>
                 <Link href="/dashboard/daily" className={ghostBtn}>
-                  ← আজকের ১০ শব্দ
+                  ← আজকের {dailyTotalBn} শব্দ
                 </Link>
               </>
             ) : (

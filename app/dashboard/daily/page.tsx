@@ -11,6 +11,7 @@ import {
   WEEKDAYS_BN,
   buildTrackerCells,
   calcGreenStreak,
+  formatBnNumber,
   formatDateBn,
 } from "@/lib/daily-utils";
 import { colorForTerm } from "../words/colors";
@@ -37,15 +38,17 @@ export default async function DailyPage() {
   const isCompleted = state === "completed";
   const isPendingPrevious = state === "pending_previous";
 
+  const totalBn = formatBnNumber(totalCount);
+  const dailySizeBn = formatBnNumber(DAILY_SIZE);
+
   const hero = isCompleted
     ? {
         gradient:
           "bg-linear-to-br from-emerald-500 via-green-600 to-teal-600 shadow-emerald-500/25",
         emoji: "🏆",
         badge: `🎉 দিন ${set?.dayNumber} সম্পন্ন · ${set ? formatDateBn(set.dateKey) : ""}`,
-        title: "আজকের ১০ শব্দ শেষ!",
-        subtitle:
-          "ট্র্যাকারে আজকের ঘর সবুজ হয়ে গেছে ✅ আগামীকাল আবার ১০টা নতুন শব্দ আনলক হবে — তখন আবার এসো!",
+        title: `আজকের ${totalBn} শব্দ শেষ!`,
+        subtitle: `ট্র্যাকারে আজকের ঘর সবুজ হয়ে গেছে ✅ আগামীকাল আবার ${dailySizeBn}টা নতুন শব্দ আনলক হবে — তখন আবার এসো!`,
       }
     : isPendingPrevious
       ? {
@@ -53,20 +56,19 @@ export default async function DailyPage() {
             "bg-linear-to-br from-amber-500 via-orange-500 to-rose-500 shadow-orange-500/25",
           emoji: "⏳",
           badge: `আগের দিনের সেট · ${set ? formatDateBn(set.dateKey) : ""}`,
-          title: "আগের ১০ শব্দ এখনো বাকি",
-          subtitle:
-            "আগের সেটটা শেষ করলেই আজকের নতুন ১০ শব্দ আনলক হবে — চলো বাকিগুলো সেরে ফেলি!",
+          title: `আগের ${totalBn} শব্দ এখনো বাকি`,
+          subtitle: `আগের সেটটা শেষ করলেই আজকের নতুন ${dailySizeBn} শব্দ আনলক হবে — চলো বাকিগুলো সেরে ফেলি!`,
         }
       : {
           gradient:
             "bg-linear-to-br from-indigo-600 via-violet-600 to-fuchsia-600 shadow-indigo-500/25",
           emoji: "🎯",
           badge: `দিন ${set?.dayNumber ?? 1} · ${set ? formatDateBn(set.dateKey) : ""}`,
-          title: "আজকের ১০ শব্দ",
+          title: `আজকের ${totalBn} শব্দ`,
           subtitle:
             totalCount > 0 && totalCount < DAILY_SIZE
-              ? `ভাণ্ডারে আর মাত্র ${totalCount} টা নতুন শব্দ বাকি — সবগুলো শেষ করলেই ট্র্যাকারে সবুজ!`
-              : "আজকের জন্য ১০টা নতুন শব্দ আনলক হয়েছে — একটা একটা করে শেষ করো, শেষ হলেই ট্র্যাকারে সবুজ ✓!",
+              ? `ভাণ্ডারে আর মাত্র ${totalBn} টা নতুন শব্দ বাকি — সবগুলো শেষ করলেই ট্র্যাকারে সবুজ!`
+              : `আজকের জন্য ${dailySizeBn}টা নতুন শব্দ আনলক হয়েছে — একটা একটা করে শেষ করো, শেষ হলেই ট্র্যাকারে সবুজ ✓!`,
         };
 
   return (
@@ -74,7 +76,7 @@ export default async function DailyPage() {
       {/* Top bar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl font-black tracking-tight text-gray-900 sm:text-2xl dark:text-white">
-          🎯 প্রতিদিনের ১০ শব্দ
+          🎯 প্রতিদিনের {dailySizeBn} শব্দ
         </h1>
         <Link href="/dashboard" className={backPill}>
           ← Dashboard
@@ -155,10 +157,10 @@ export default async function DailyPage() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-base font-black tracking-tight text-gray-900 sm:text-lg dark:text-white">
                 {isPendingPrevious
-                  ? `📅 ${formatDateBn(set.dateKey)}-এর ১০ শব্দ`
+                  ? `📅 ${formatDateBn(set.dateKey)}-এর ${totalBn} শব্দ`
                   : isCompleted
-                    ? "✅ আজকের ১০ শব্দ"
-                    : "📝 আজকের ১০ শব্দ"}
+                    ? `✅ আজকের ${totalBn} শব্দ`
+                    : `📝 আজকের ${totalBn} শব্দ`}
               </h2>
               <span className="text-xs font-semibold text-gray-500 sm:text-sm dark:text-neutral-400">
                 {doneCount}/{totalCount} শেষ
@@ -234,7 +236,7 @@ export default async function DailyPage() {
               🗓️ সবুজ ট্র্যাকার
             </h2>
             <p className="mt-0.5 text-xs text-gray-500 sm:text-sm dark:text-neutral-400">
-              যেদিন ১০টা শব্দ শেষ করবে, সেদিনের ঘর সবুজ ✓ হয়ে উঠবে
+              যেদিন {dailySizeBn}টা শব্দ শেষ করবে, সেদিনের ঘর সবুজ ✓ হয়ে উঠবে
             </p>
           </div>
           <div className="flex gap-2">
@@ -270,7 +272,7 @@ export default async function DailyPage() {
           {cells.map((cell) => {
             const label = `${formatDateBn(cell.key)}${
               cell.completed
-                ? " — ✓ ১০ শব্দ শেষ"
+                ? ` — ✓ ${dailySizeBn} শব্দ শেষ`
                 : cell.isFuture
                   ? " — এখনো আসেনি"
                   : cell.isToday
@@ -303,7 +305,7 @@ export default async function DailyPage() {
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-semibold text-gray-500 sm:text-xs dark:text-neutral-400">
           <span className="flex items-center gap-1.5">
             <span className="h-3.5 w-3.5 rounded-md bg-linear-to-br from-emerald-400 to-green-600" />
-            ১০টা শেষ (সবুজ)
+            {dailySizeBn}টা শেষ (সবুজ)
           </span>
           <span className="flex items-center gap-1.5">
             <span className="h-3.5 w-3.5 rounded-md bg-emerald-50 ring-2 ring-emerald-400 dark:bg-emerald-950/40" />

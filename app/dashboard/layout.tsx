@@ -4,6 +4,7 @@ import { auth, signOut } from "@/auth";
 import ThemeToggle from "@/components/ThemeToggle";
 import NavLink from "@/components/NavLink";
 import { isAdmin } from "@/lib/admin";
+import { DAILY_SIZE } from "@/lib/daily-utils";
 
 export default async function DashboardLayout({
   children,
@@ -30,7 +31,7 @@ export default async function DashboardLayout({
           </Link>
 
           <nav className="order-last flex w-full items-center gap-1.5 overflow-x-auto whitespace-nowrap [scrollbar-width:none] sm:order-2 sm:w-auto sm:overflow-visible">
-            <NavLink href="/dashboard/daily">🎯 Daily 10</NavLink>
+            <NavLink href="/dashboard/daily">🎯 Daily {DAILY_SIZE}</NavLink>
             <NavLink href="/dashboard/discover">🧭 Discover</NavLink>
             <NavLink href="/dashboard/words">📚 Saved</NavLink>
             <NavLink href="/dashboard/review">🔁 Review</NavLink>
