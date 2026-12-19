@@ -2,17 +2,20 @@
 
 import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
-import { createWord, lookup, regenerate, type WordFormState } from "../actions";
+import { createWord, lookup, lookupBangla, regenerate, type WordFormState } from "../actions";
 import type { DictionaryResult } from "@/lib/dictionary";
 import SpeakButton from "@/components/SpeakButton";
 
 const initialState: WordFormState = { error: "" };
+const BENGALI_SCRIPT = /[\u0980-\u09FF]/;
+type Direction = "en-bn" | "bn-en";
 
 export default function NewWordPage() {
   const [state, formAction, pending] = useActionState(createWord, initialState);
   const [looking, startLookup] = useTransition();
   const [notice, setNotice] = useState("");
   const [lookedUp, setLookedUp] = useState(false);
+  const [direction, setDirection] = useState<Direction>("en-bn");
   const [fields, setFields] = useState({
     term: "",
     pronunciation: "",
@@ -50,10 +53,15 @@ export default function NewWordPage() {
   }
 
   function handleLookup() {
-    if (!fields.term.trim()) {
+    const raw = fields.term.trim();
+    if (!raw) {
       setNotice("আগে একটি শব্দ লেখো");
       return;
     }
+
+    // Bangla akkhor thakle Bangla → English, na hole English → Bangla
+    const bangla = BENGALI_SCRIPT.test(raw);
+    setDirection(bangla ? "bn-en" : "en-bn");
 
     setNotice("");
     setLookedUp(false);
@@ -61,14 +69,22 @@ export default function NewWordPage() {
 
     startLookup(async () => {
       try {
-        const result = await lookup(fields.term);
+        const result = bangla ? await lookupBangla(raw) : await lookup(raw);
         if (!result) {
-          setNotice("শব্দটা পাওয়া যায়নি — নিজে লিখে নাও");
+          setNotice(
+            bangla
+              ? "বাংলা শব্দটা চিনতে পারলাম না — বানান দেখে আবার চেষ্টা করো"
+              : "শব্দটা পাওয়া যায়নি — নিজে লিখে নাও",
+          );
           return;
         }
         applyResult(result);
       } catch {
-        setNotice("Dictionary service এখন কাজ করছে না — পরে চেষ্টা করো বা নিজে লিখে নাও");
+        setNotice(
+          bangla
+            ? "AI এখন কাজ করছে না — একটু পরে চেষ্টা করো বা নিজে লিখে নাও"
+            : "Dictionary service এখন কাজ করছে না — পরে চেষ্টা করো বা নিজে লিখে নাও",
+        );
       }
     });
   }
@@ -124,12 +140,49 @@ export default function NewWordPage() {
         <span className="pointer-events-none absolute -bottom-16 -left-12 -z-10 h-40 w-40 rounded-full bg-fuchsia-400/10 blur-2xl" />
 
         {/* Word lookup row */}
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
+          <div
+            role="group"
+            aria-label="Lookup direction"
+            className="inline-flex w-fit rounded-full border border-indigo-100 bg-indigo-50/70 p-1 dark:border-neutral-800 dark:bg-neutral-900/70"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setDirection("en-bn");
+                setNotice("");
+              }}
+              aria-pressed={direction === "en-bn"}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                direction === "en-bn"
+                  ? "bg-linear-to-r from-indigo-600 to-violet-600 text-white shadow-sm shadow-indigo-500/25"
+                  : "text-indigo-700 hover:bg-white/80 dark:text-indigo-300 dark:hover:bg-neutral-800"
+              }`}
+            >
+              EN → বাংলা
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setDirection("bn-en");
+                setNotice("");
+              }}
+              aria-pressed={direction === "bn-en"}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+                direction === "bn-en"
+                  ? "bg-linear-to-r from-indigo-600 to-violet-600 text-white shadow-sm shadow-indigo-500/25"
+                  : "text-indigo-700 hover:bg-white/80 dark:text-indigo-300 dark:hover:bg-neutral-800"
+              }`}
+            >
+              বাংলা → EN
+            </button>
+          </div>
+
           <label
             htmlFor="new-word-term"
             className="text-xs font-bold text-indigo-700 dark:text-indigo-300"
           >
-            🔤 ইংরেজি শব্দ
+            {direction === "bn-en" ? "🔤 বাংলা শব্দ" : "🔤 ইংরেজি শব্দ"}
           </label>
           <div className="flex items-center gap-2">
             <div className="relative min-w-0 flex-1">
@@ -141,7 +194,8 @@ export default function NewWordPage() {
                 value={fields.term}
                 onChange={(event) => update("term", event.target.value)}
                 name="term"
-                placeholder="যেমন: airport"
+                placeholder={direction === "bn-en" ? "যেমন: আপেল" : "যেমন: airport"}
+                lang={direction === "bn-en" ? "bn" : "en"}
                 autoComplete="off"
                 autoCapitalize="none"
                 spellCheck={false}
@@ -160,6 +214,9 @@ export default function NewWordPage() {
               <SpeakButton text={fields.term} />
             </span>
           </div>
+          <p className="text-[11px] text-gray-500 dark:text-neutral-400">
+            বাংলা অক্ষরে লিখলে নিজে থেকেই বাংলা → ইংরেজি lookup হবে।
+          </p>
         </div>
 
         {notice && (

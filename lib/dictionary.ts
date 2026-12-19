@@ -242,9 +242,9 @@ function fromAi(ai: AiEntry, fallbackTerm: string): DictionaryResult {
   };
 }
 
-async function readCache(term: string): Promise<DictionaryResult | null> {
+async function readCache(key: string): Promise<DictionaryResult | null> {
   try {
-    const row = await prisma.wordLookup.findUnique({ where: { term: cacheKey(term) } });
+    const row = await prisma.wordLookup.findUnique({ where: { term: key } });
     if (!row) return null;
     const parsed = cachedSchema.safeParse(row.data);
     return parsed.success ? parsed.data : null;
@@ -254,13 +254,13 @@ async function readCache(term: string): Promise<DictionaryResult | null> {
   }
 }
 
-async function writeCache(term: string, result: DictionaryResult) {
+async function writeCache(key: string, result: DictionaryResult) {
   try {
     const data = JSON.parse(JSON.stringify(result));
     await prisma.wordLookup.upsert({
-      where: { term: cacheKey(term) },
+      where: { term: key },
       update: { data },
-      create: { term: cacheKey(term), data },
+      create: { term: key, data },
     });
   } catch (error) {
     console.error("[cache] write failed:", error);
@@ -272,7 +272,7 @@ export async function lookupWord(term: string): Promise<DictionaryResult | null>
   if (!isValidTerm(clean)) return null;
 
   // 1. Cache
-  const cached = await readCache(clean);
+  const cached = await readCache(cacheKey(clean));
   if (cached) {
     console.log(`[lookup] "${clean}" → cache`);
     return cached;
@@ -285,17 +285,15 @@ export async function lookupWord(term: string): Promise<DictionaryResult | null>
 
     const result = fromAi(ai, clean);
     console.log(`[lookup] "${clean}" → AI (Gemini)`);
-    await writeCache(clean, result);
+    await writeCache(cacheKey(clean), result);
     return result;
 
   }  catch (error) {
     console.error("[ai] failed, falling back to dictionaries:", error);
   }
 
-  console.log(`[lookup] "${clean}" → dictionary fallback`);
-  return lookupFromDictionaries(clean);
-
   // 3. Ager dictionary API-gulo
+  console.log(`[lookup] "${clean}" → dictionary fallback`);
   return lookupFromDictionaries(clean);
 }
 
@@ -308,6 +306,40 @@ export async function regenerateWord(term: string): Promise<DictionaryResult | n
   if (!ai) return null;
 
   const result = fromAi(ai, clean);
-  await writeCache(clean, result);
+  await writeCache(cacheKey(clean), result);
+  return result;
+}
+
+/* ---------- Bangla → English ---------- */
+
+// Bangla script, space, hyphen. Bangla word na hole cache-e jabe na
+const BANGLA_TERM = /^[\u0980-\u09FF][\u0980-\u09FF\s-]{0,59}$/;
+
+export function isValidBanglaTerm(term: string): boolean {
+  return BANGLA_TERM.test(term.trim());
+}
+
+// Bangla input-er jonno dictionary API nai, tai sudhu AI. Cache prefix alada.
+// Prompt bodlale ei prefix-er version (v1) barao
+const BANGLA_CACHE_PREFIX = "bn2en:v1:";
+
+export async function lookupBanglaWord(term: string): Promise<DictionaryResult | null> {
+  const clean = term.trim().replace(/\s+/g, " ");
+  if (!isValidBanglaTerm(clean)) return null;
+
+  const key = `${BANGLA_CACHE_PREFIX}${clean}`;
+  const cached = await readCache(key);
+  if (cached) {
+    console.log(`[lookup] "${clean}" → cache (bn-en)`);
+    return cached;
+  }
+
+  // Bangla-r jonno dictionary fallback nai — AI fail korle null
+  const ai = await lookupWithAi(clean, { direction: "bn-en" });
+  if (!ai) return null;
+
+  const result = fromAi(ai, clean);
+  console.log(`[lookup] "${clean}" → AI (Gemini, bn-en)`);
+  await writeCache(key, result);
   return result;
 }

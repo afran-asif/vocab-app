@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { wordSchema } from "@/lib/validations/word";
-import { lookupWord, regenerateWord } from "@/lib/dictionary";
+import { lookupBanglaWord, lookupWord, regenerateWord } from "@/lib/dictionary";
 
 export type WordFormState = { error: string };
 
@@ -68,6 +68,16 @@ export async function lookup(term: string) {
   if (!clean) return null;
 
   return lookupWord(clean);
+}
+
+export async function lookupBangla(term: string) {
+  const session = await auth();
+  if (!session?.user) redirect("/login");
+
+  const clean = term.trim().slice(0, 100);
+  if (!clean) return null;
+
+  return lookupBanglaWord(clean);
 }
 
 export async function deleteWord(wordId: string) {
