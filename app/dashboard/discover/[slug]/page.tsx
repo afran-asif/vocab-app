@@ -75,7 +75,7 @@ export default async function DeckPage({
               )}
             </p>
           </div>
-          {remaining.length > 0 ? (
+          {/* {remaining.length > 0 ? (
             <AddButton
               deckSlug={deck.slug}
               label={`সব যোগ করো (${remaining.length})`}
@@ -85,7 +85,7 @@ export default async function DeckPage({
             <span className="shrink-0 self-start rounded-full bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
               ✓ সব যোগ করা হয়েছে
             </span>
-          )}
+          )} */}
         </div>
       </div>
 
